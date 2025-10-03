@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graxel Tech - Devoirs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .notification-token {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .bg-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        .hover-lift:hover {
+            transform: translateY(-2px);
+        }
+        .click-scale:active {
+            transform: scale(0.98);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+        }
+        .sidebar-mobile {
+            transform: translateX(-100%);
+        }
+        @media (min-width: 768px) {
+            .sidebar-mobile {
+                transform: translateX(0);
+            }
+        }
+        .sidebar-overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .notifications-container {
+            position: relative;
+        }
+        .notification-count {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .notification-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        .notification-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+        .notification-badge {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 6px;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        .animate-slide-right {
+            animation: slideRight 0.5s ease-out;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes slideRight {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+        .upload-zone {
+            border: 2px dashed #d1d5db;
+            border-radius: 0.75rem;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .upload-zone:hover {
+            border-color: #3b82f6;
+            background-color: #f8fafc;
+        }
+        .upload-zone.dragover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+    </style>
+</head>
+<body class="h-full bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 font-poppins transition-all duration-500">
+    <!-- Background Pattern -->
+    <div class="fixed inset-0 bg-pattern opacity-5 pointer-events-none"></div>
+    
+    <!-- Token de notification -->
+    <div id="notification-token" class="notification-token glass-effect text-white px-6 py-3 rounded-2xl shadow-2xl hidden">
+        <div class="flex items-center space-x-3">
+            <div class="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+            <span id="token-text" class="text-sm font-medium">Bienvenue</span>
+            <i id="token-icon" class="fas fa-check text-sm"></i>
+        </div>
+    </div>
+
+    <!-- Sidebar Overlay (Mobile) -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden sidebar-overlay"></div>
+
+    <!-- Popup pour rendre un devoir -->
+    <div id="popup-rendre-devoir" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full mx-4 animate-slide-up">
+            <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white">Rendre le devoir</h3>
+                <button id="close-popup" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                    <i class="fas fa-times text-gray-600 dark:text-gray-400"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div id="devoir-title-container" class="mb-4">
+                    <h4 id="devoir-title" class="text-lg font-semibold text-gray-900 dark:text-white">Dissertation sur Voltaire</h4>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Commentaire (optionnel)</label>
+                    <textarea id="commentaire-devoir" rows="3" placeholder="Ajoutez un commentaire..." class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 dark:text-white resize-none"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Fichiers</label>
+                    <div id="upload-zone" class="upload-zone">
+                        <div class="space-y-3">
+                            <div class="w-12 h-12 mx-auto bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
+                                <i class="fas fa-cloud-upload-alt text-blue-500 dark:text-blue-400 text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">Glissez vos fichiers ici</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">ou cliquez pour parcourir</p>
+                            </div>
+                            <div class="text-xs text-gray-400 dark:text-gray-500">
+                                PDF, DOC, DOCX, JPG, PNG (Max 10MB)
+                            </div>
+                        </div>
+                    </div>
+                    <input type="file" id="file-input" class="hidden" multiple>
+                    
+                    <!-- Liste des fichiers sélectionnés -->
+                    <div id="file-list" class="mt-4 space-y-2 hidden">
+                        <h5 class="text-sm font-medium text-gray-700 dark:text-gray-300">Fichiers sélectionnés:</h5>
+                        <div id="file-items" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 border-t border-gray-200 dark:border-gray-700 flex space-x-4">
+                <button id="annuler-rendre" class="flex-1 px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium">
+                    Annuler
+                </button>
+                <button id="soumettre-devoir" class="flex-1 px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors font-medium">
+                    Soumettre
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex h-full">
+        <!-- Sidebar -->
+        <div id="sidebar" class="fixed md:relative w-80 md:w-72 bg-white dark:bg-gray-800 shadow-2xl border-r border-gray-200 dark:border-gray-700 z-50 md:z-auto sidebar-mobile transition-all duration-300">
+            <div class="p-6 h-full flex flex-col">
+                <!-- Close button (Mobile) -->
+                <button id="close-sidebar" class="absolute top-4 right-4 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 md:hidden">
+                    <i class="fas fa-times text-gray-600 dark:text-gray-400"></i>
+                </button>
+
+                <!-- Logo -->
+                <div class="flex items-center space-x-4 mb-10">
+                    <div class="w-30 h-50 rounded-2xl flex items-center justify-center shadow-lg">
+                        <img src="assets/images/logo.png" alt="Logo Graxel Tech" class="w-full h-full object-contain rounded-2xl" />
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="space-y-3 flex-1">
+                    <a href="tableau-de-bord.html" class="nav-item flex items-center space-x-4 px-4 py-4 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl hover-lift transition-all duration-300 click-scale">
+                        <i class="fas fa-chart-pie w-5 h-5 text-lg"></i>
+                        <span>Tableau de bord</span>
+                    </a>
+                    <a href="#" class="nav-item flex items-center space-x-4 px-4 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl hover-lift transition-all duration-300 click-scale shadow-lg">
+                        <i class="fas fa-book w-5 h-5 text-lg"></i>
+                        <span class="font-medium">Devoirs</span>
+                    </a>
+                    <a href="calendrier.html" class="nav-item flex items-center space-x-4 px-4 py-4 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl hover-lift transition-all duration-300 click-scale">
+                        <i class="fas fa-calendar-alt w-5 h-5 text-lg"></i>
+                        <span>Calendrier</span>
+                    </a>
+                    <a href="profile.html" class="nav-item flex items-center space-x-4 px-4 py-4 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl hover-lift transition-all duration-300 click-scale">
+                        <i class="fas fa-user w-5 h-5 text-lg"></i>
+                        <span>Mon profil</span>
+                    </a>
+                    <a href="mot-de-passe.html" class="nav-item flex items-center space-x-4 px-4 py-4 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl hover-lift transition-all duration-300 click-scale">
+                        <i class="fas fa-key w-5 h-5 text-lg"></i>
+                        <span>Mot de passe</span>
+                    </a>
+                </nav>
+
+                <!-- User Profile -->
+                <div class="border-t border-gray-200 dark:border-gray-700 pt-6 mt-6">
+                    <div class="flex items-center space-x-4 mb-4">
+                        <div class="w-12 h-12 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-white font-bold text-lg animate-float">
+                            ET
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-900 dark:text-white">Étudiant Prépa</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Classe de Math Sup</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <a href="#" id="logoutBtn" class="flex items-center space-x-3 text-red-600 hover:text-red-700 dark:text-red-400 text-sm hover-lift transition-all duration-200 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20">
+                            <i class="fas fa-sign-out-alt w-4 h-4"></i>
+                            <span>Déconnexion</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 overflow-auto custom-scrollbar">
+            <!-- Header -->
+            <div class="bg-white/70 dark:bg-gray-800/70 backdrop-blur-lg shadow-lg border-b border-gray-200/50 dark:border-gray-700/50 px-4 md:px-8 py-6 animate-fade-in sticky top-0 z-30">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <button id="toggle-sidebar" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 md:hidden">
+                            <i class="fas fa-bars text-gray-600 dark:text-gray-400"></i>
+                        </button>
+                        <div>
+                            <h1 class="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Devoirs</h1>
+                            <p class="text-gray-600 dark:text-gray-400 mt-1">
+                                <i class="fas fa-calendar-day mr-2"></i>
+                                <span id="current-date"></span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <!-- Notifications -->
+                            <div class="notifications-container">
+                                <button id="notifications-btn" class="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors relative">
+                                    <i class="fas fa-bell text-lg"></i>
+                                    <span class="notification-count animate-pulse">3</span>
+                                </button>
+                                
+                                <!-- Notifications Dropdown -->
+                                <div id="notifications-dropdown" class="notification-dropdown">
+                                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                                        <h3 class="font-semibold text-gray-900 dark:text-white">Notifications</h3>
+                                    </div>
+                                    <div class="max-h-96 overflow-y-auto custom-scrollbar">
+                                        <div class="p-2 space-y-1">
+                                            <div class="notification-item">
+                                                <div class="notification-badge bg-blue-500 animate-pulse"></div>
+                                                <div class="flex-1">
+                                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Nouveau devoir de Mathématiques</p>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Il y a 2h</p>
+                                                </div>
+                                            </div>
+                                            <div class="notification-item">
+                                                <div class="notification-badge bg-green-500 animate-pulse"></div>
+                                                <div class="flex-1">
+                                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Devoir rendu corrigé</p>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Il y a 1j</p>
+                                                </div>
+                                            </div>
+                                            <div class="notification-item">
+                                                <div class="notification-badge bg-yellow-500 animate-pulse"></div>
+                                                <div class="flex-1">
+                                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Rappel: Devoir à rendre demain</p>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Il y a 3h</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="theme-toggle" class="p-3 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-300 click-scale hover-lift">
+                            <i class="fas fa-moon dark:hidden text-gray-600 text-lg"></i>
+                            <i class="fas fa-sun hidden dark:block text-yellow-400 text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="p-4 md:p-8 space-y-8">
+                <!-- En-tête avec statistiques -->
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                    <div class="p-6 border-b border-gray-200/50 dark:border-gray-700/50 bg-gradient-to-r from-green-500/5 to-blue-500/5">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Devoirs</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">3 devoirs à rendre</p>
+                            </div>
+                            <div class="relative">
+                                <input type="text" placeholder="Rechercher un devoir..." class="pl-10 pr-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 dark:text-white">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filtres -->
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                    <div class="flex overflow-x-auto custom-scrollbar">
+                        <button class="filter-btn active px-6 py-4 font-medium text-gray-700 dark:text-gray-300 border-b-2 border-blue-500 transition-colors" data-filter="en-cours">
+                            En cours (3)
+                        </button>
+                        <button class="filter-btn px-6 py-4 font-medium text-gray-700 dark:text-gray-300 border-b-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition-colors" data-filter="rendus">
+                            Rendus (1)
+                        </button>
+                        <button class="filter-btn px-6 py-4 font-medium text-gray-700 dark:text-gray-300 border-b-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition-colors" data-filter="corriges">
+                            Corrigés (1)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenu des devoirs -->
+                <div class="space-y-6">
+                    <!-- Devoirs en cours -->
+                    <div id="devoirs-en-cours" class="filter-content active">
+                        <!-- Devoir 1 -->
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                            <div class="p-6">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-3 mb-3">
+                                            <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-semibold rounded-full">En cours</span>
+                                            <span class="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300 text-xs font-semibold rounded-full">À rendre</span>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Dissertation sur Voltaire</h3>
+                                        <p class="text-gray-600 dark:text-gray-400 mb-4">Rédiger une dissertation sur l'œuvre de Voltaire</p>
+                                        <div class="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-book text-blue-500"></i>
+                                                <span>Français - Devoir maison</span>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-calendar-day text-orange-500"></i>
+                                                <span>À rendre le 15/02/2024</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="rendre-devoir-btn px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-all duration-300 hover-lift click-scale shadow-lg" data-devoir="Dissertation sur Voltaire">
+                                            Rendre le devoir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Devoir 2 -->
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                            <div class="p-6">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-3 mb-3">
+                                            <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-semibold rounded-full">En cours</span>
+                                            <span class="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300 text-xs font-semibold rounded-full">À rendre</span>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Exercices équations</h3>
+                                        <p class="text-gray-600 dark:text-gray-400 mb-4">Résoudre les exercices 1 à 10 page 45</p>
+                                        <div class="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-calculator text-green-500"></i>
+                                                <span>Mathématiques - Exercice</span>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-calendar-day text-orange-500"></i>
+                                                <span>À rendre le 16/02/2024</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="rendre-devoir-btn px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-all duration-300 hover-lift click-scale shadow-lg" data-devoir="Exercices équations">
+                                            Rendre le devoir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Devoir 3 -->
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                            <div class="p-6">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-3 mb-3">
+                                            <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-semibold rounded-full">En cours</span>
+                                            <span class="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300 text-xs font-semibold rounded-full">À rendre</span>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Analyse de texte</h3>
+                                        <p class="text-gray-600 dark:text-gray-400 mb-4">Analyser le texte de Victor Hugo "Les Misérables"</p>
+                                        <div class="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-book text-blue-500"></i>
+                                                <span>Français - Analyse</span>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-calendar-day text-orange-500"></i>
+                                                <span>À rendre le 18/02/2024</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="rendre-devoir-btn px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-all duration-300 hover-lift click-scale shadow-lg" data-devoir="Analyse de texte">
+                                            Rendre le devoir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Devoirs rendus -->
+                    <div id="devoirs-rendus" class="filter-content hidden">
+                        <!-- Devoir rendu -->
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                            <div class="p-6">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-3 mb-3">
+                                            <span class="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-semibold rounded-full">Rendu</span>
+                                            <span class="px-3 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 text-xs font-semibold rounded-full">En attente</span>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Problèmes de physique</h3>
+                                        <p class="text-gray-600 dark:text-gray-400 mb-4">Résoudre les problèmes de mécanique page 78-80</p>
+                                        <div class="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-atom text-purple-500"></i>
+                                                <span>Physique - Problèmes</span>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-calendar-check text-green-500"></i>
+                                                <span>Rendu le 10/02/2024</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-xl transition-all duration-300" disabled>
+                                            Déjà rendu
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Devoirs corrigés -->
+                    <div id="devoirs-corriges" class="filter-content hidden">
+                        <!-- Devoir corrigé -->
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-700/50 animate-slide-up overflow-hidden">
+                            <div class="p-6">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-3 mb-3">
+                                            <span class="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 text-xs font-semibold rounded-full">Corrigé</span>
+                                            <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-semibold rounded-full">Note: 16/20</span>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Commentaire de texte</h3>
+                                        <p class="text-gray-600 dark:text-gray-400 mb-4">Commentaire sur un extrait de "Madame Bovary"</p>
+                                        <div class="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-book text-blue-500"></i>
+                                                <span>Français - Commentaire</span>
+                                            </div>
+                                            <div class="flex items-center space-x-1">
+                                                <i class="fas fa-calendar-check text-green-500"></i>
+                                                <span>Corrigé le 08/02/2024</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white font-medium rounded-xl transition-all duration-300 hover-lift click-scale shadow-lg">
+                                            Voir la correction
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg border-t border-gray-200/50 dark:border-gray-700/50 p-6 mt-8 w-full">
+                <div class="max-w-full mx-0 px-4 md:px-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                        <div class="col-span-1 md:col-span-2">
+                            <div class="flex items-center space-x-4 mb-4">
+                                <div class="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg">
+                                    <img src="assets/images/logo.png" alt="Logo Graxel Tech" class="w-full h-full object-contain rounded-xl" />
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold text-gray-900 dark:text-white">Graxel Tech</h3>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">Plateforme éducative</p>
+                                </div>
+                            </div>
+                            <p class="text-gray-600 dark:text-gray-400 text-sm mb-4">
+                                Une solution moderne et intuitive pour la gestion des devoirs et l'apprentissage.
+                            </p>
+                            <div class="flex space-x-4">
+                                <a href="#" class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                                    <i class="fab fa-facebook-f"></i>
+                                </a>
+                                <a href="#" class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                                    <i class="fab fa-twitter"></i>
+                                </a>
+                                <a href="#" class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                                    <i class="fab fa-linkedin-in"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-4">Liens rapides</h4>
+                            <ul class="space-y-2 text-sm">
+                                <li><a href="tableau-de-bord.html" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Tableau de bord</a></li>
+                                <li><a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Devoirs</a></li>
+                                <li><a href="calendrier.html" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Calendrier</a></li>
+                                <li><a href="profile.html" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Mon profil</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-4">Support</h4>
+                            <ul class="space-y-2 text-sm">
+                                <li><a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Centre d'aide</a></li>
+                                <li><a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Contact</a></li>
+                                <li><a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">FAQ</a></li>
+                                <li><a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Documentation</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-200 dark:border-gray-700 mt-8 pt-6">
+                        <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                            <p class="text-sm text-gray-600 dark:text-gray-400">
+                                © 2025 Graxel Tech. Tous droits réservés.
+                            </p>
+                            <div class="flex space-x-6 text-sm">
+                                <a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Politique de confidentialité</a>
+                                <a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Conditions d'utilisation</a>
+                                <a href="#" class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Mentions légales</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialisation de la date
+            const currentDate = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').textContent = currentDate.toLocaleDateString('fr-FR', options);
+            
+            // Gestion des filtres
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const filterContents = document.querySelectorAll('.filter-content');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Retirer la classe active de tous les boutons et contenus
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    filterContents.forEach(content => content.classList.remove('active'));
+                    
+                    // Ajouter la classe active au bouton cliqué
+                    button.classList.add('active');
+                    
+                    // Afficher le contenu correspondant
+                    const filterId = button.getAttribute('data-filter');
+                    document.getElementById(`devoirs-${filterId}`).classList.add('active');
+                });
+            });
+            
+            // Gestion du popup pour rendre un devoir
+            const popupRendreDevoir = document.getElementById('popup-rendre-devoir');
+            const closePopup = document.getElementById('close-popup');
+            const annulerRendre = document.getElementById('annuler-rendre');
+            const soumettreDevoir = document.getElementById('soumettre-devoir');
+            const devoirTitle = document.getElementById('devoir-title');
+            
+            // Ouvrir le popup
+            document.querySelectorAll('.rendre-devoir-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const devoirName = this.getAttribute('data-devoir');
+                    devoirTitle.textContent = devoirName;
+                    popupRendreDevoir.classList.remove('hidden');
+                    document.body.style.overflow = 'hidden';
+                });
+            });
+            
+            // Fermer le popup
+            function fermerPopup() {
+                popupRendreDevoir.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+                resetFileUpload();
+            }
+            
+            closePopup.addEventListener('click', fermerPopup);
+            annulerRendre.addEventListener('click', fermerPopup);
+            
+            // Fermer en cliquant sur le backdrop
+            popupRendreDevoir.addEventListener('click', function(e) {
+                if (e.target === popupRendreDevoir) {
+                    fermerPopup();
+                }
+            });
+            
+            // Fermer avec la touche Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !popupRendreDevoir.classList.contains('hidden')) {
+                    fermerPopup();
+                }
+            });
+            
+            // Gestion de soumission
+            soumettreDevoir.addEventListener('click', function() {
+                alert('Devoir soumis avec succès !');
+                fermerPopup();
+            });
+            
+            // Gestion du téléversement de fichiers
+            const uploadZone = document.getElementById('upload-zone');
+            const fileInput = document.getElementById('file-input');
+            const fileList = document.getElementById('file-list');
+            const fileItems = document.getElementById('file-items');
+            
+            let selectedFiles = [];
+            
+            // Clic sur la zone de téléversement
+            uploadZone.addEventListener('click', function() {
+                fileInput.click();
+            });
+            
+            // Glisser-déposer
+            uploadZone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            
+            uploadZone.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+            });
+            
+            uploadZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelection(files);
+                }
+            });
+            
+            // Sélection de fichiers
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    handleFileSelection(e.target.files);
+                }
+            });
+            
+            function handleFileSelection(files) {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    
+                    // Vérification de la taille (10MB max)
+                    if (file.size > 10 * 1024 * 1024) {
+                        alert(`Le fichier "${file.name}" est trop volumineux. Taille maximale : 10MB`);
+                        continue;
+                    }
+                    
+                    // Vérification du type de fichier
+                    const allowedTypes = [
+                        'application/pdf',
+                        'application/msword',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'image/jpeg',
+                        'image/jpg',
+                        'image/png'
+                    ];
+                    
+                    if (!allowedTypes.includes(file.type)) {
+                        alert(`Type de fichier non autorisé pour "${file.name}". Formats acceptés : PDF, DOC, DOCX, JPG, PNG`);
+                        continue;
+                    }
+                    
+                    selectedFiles.push(file);
+                    updateFileList();
+                }
+            }
+            
+            function updateFileList() {
+                fileItems.innerHTML = '';
+                
+                selectedFiles.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg';
+                    
+                    const fileInfo = document.createElement('div');
+                    fileInfo.className = 'flex items-center space-x-3';
+                    
+                    const fileIcon = document.createElement('div');
+                    fileIcon.className = 'w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center';
+                    
+                    let iconClass = 'fas fa-file-alt text-blue-600 dark:text-blue-400';
+                    if (file.type.includes('pdf')) iconClass = 'fas fa-file-pdf text-red-600 dark:text-red-400';
+                    else if (file.type.includes('word') || file.type.includes('document')) iconClass = 'fas fa-file-word text-blue-600 dark:text-blue-400';
+                    else if (file.type.includes('image')) iconClass = 'fas fa-file-image text-green-600 dark:text-green-400';
+                    
+                    fileIcon.innerHTML = `<i class="${iconClass} text-sm"></i>`;
+                    
+                    const fileDetails = document.createElement('div');
+                    fileDetails.innerHTML = `
+                        <p class="text-sm font-medium text-gray-900 dark:text-white">${file.name}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">${formatFileSize(file.size)}</p>
+                    `;
+                    
+                    fileInfo.appendChild(fileIcon);
+                    fileInfo.appendChild(fileDetails);
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'text-red-500 hover:text-red-700 dark:hover:text-red-300 transition-colors';
+                    removeBtn.innerHTML = '<i class="fas fa-times text-sm"></i>';
+                    removeBtn.addEventListener('click', () => {
+                        selectedFiles.splice(index, 1);
+                        updateFileList();
+                    });
+                    
+                    fileItem.appendChild(fileInfo);
+                    fileItem.appendChild(removeBtn);
+                    fileItems.appendChild(fileItem);
+                });
+                
+                if (selectedFiles.length > 0) {
+                    fileList.classList.remove('hidden');
+                } else {
+                    fileList.classList.add('hidden');
+                }
+            }
+            
+            function resetFileUpload() {
+                selectedFiles = [];
+                fileInput.value = '';
+                updateFileList();
+                document.getElementById('commentaire-devoir').value = '';
+            }
+            
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            // Gestion de la sidebar mobile
+            const sidebar = document.getElementById('sidebar');
+            const toggleSidebar = document.getElementById('toggle-sidebar');
+            const closeSidebar = document.getElementById('close-sidebar');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            
+            toggleSidebar.addEventListener('click', () => {
+                sidebar.classList.remove('sidebar-mobile');
+                sidebarOverlay.classList.add('active');
+            });
+            
+            closeSidebar.addEventListener('click', () => {
+                sidebar.classList.add('sidebar-mobile');
+                sidebarOverlay.classList.remove('active');
+            });
+            
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('sidebar-mobile');
+                sidebarOverlay.classList.remove('active');
+            });
+            
+            // Gestion du thème sombre/clair
+            const themeToggle = document.getElementById('theme-toggle');
+            themeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+            
+            // Gestion des notifications
+            const notificationsBtn = document.getElementById('notifications-btn');
+            const notificationsDropdown = document.getElementById('notifications-dropdown');
+            
+            notificationsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                notificationsDropdown.classList.toggle('active');
+            });
+            
+            // Fermer les notifications en cliquant ailleurs
+            document.addEventListener('click', () => {
+                notificationsDropdown.classList.remove('active');
+            });
+        });
+    </script>
+</body>
+</html>

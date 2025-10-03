@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPlatform - Connexion</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        .feature-card {
+            background: rgba(30, 30, 30, 0.8);
+            border: 1px solid rgba(60, 60, 60, 0.5);
+            border-radius: 12px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .feature-card:hover {
+            background: rgba(40, 40, 40, 0.9);
+            border-color: rgba(80, 80, 80, 0.7);
+            transform: translateY(-5px);
+        }
+        
+        .feature-icon {
+            color: #4F7CFF;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .login-card {
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(60, 60, 60, 0.5);
+            border-radius: 16px;
+            padding: 40px;
+        }
+        
+        /* Responsive adjustments */
+        /* Tablettes et petits écrans (< 992px) */
+        @media (max-width: 991px) {
+            .features-section {
+                display: none;
+            }
+            
+            .login-section {
+                min-height: 100vh;
+            }
+            
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            body {
+                padding: 0;
+            }
+        }
+        
+        /* Tablettes portrait (< 768px) */
+        @media (max-width: 767px) {
+            .login-card {
+                padding: 25px 15px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 1.75rem;
+            }
+            
+            .demo-section {
+                padding: 12px;
+            }
+            
+            .demo-credentials {
+                font-size: 0.8rem;
+            }
+        }
+        
+        /* Mobiles (< 576px) */
+        @media (max-width: 576px) {
+            .logo {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+            
+            .login-card {
+                padding: 20px 15px;
+                margin: 5px;
+                border-radius: 12px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            h2 {
+                font-size: 1.5rem;
+            }
+            
+            .form-control {
+                padding: 10px 14px;
+                font-size: 16px; /* Évite le zoom automatique sur iOS */
+            }
+            
+            .btn-primary {
+                padding: 12px;
+                font-size: 16px;
+            }
+            
+            .feature-card {
+                padding: 20px;
+            }
+            
+            .feature-icon {
+                font-size: 2rem;
+            }
+            
+            .login-section {
+                padding: 20px 15px !important;
+            }
+            
+            .text-muted-custom {
+                font-size: 0.9rem;
+            }
+        }
+        
+        /* Très petits mobiles (< 375px) */
+        @media (max-width: 374px) {
+            .login-card {
+                padding: 15px 10px;
+            }
+            
+            h2 {
+                font-size: 1.3rem;
+            }
+            
+            .logo {
+                width: 35px;
+                height: 35px;
+                font-size: 1rem;
+            }
+            
+            h1 {
+                font-size: 1.3rem;
+            }
+            
+            .btn-primary {
+                padding: 10px;
+                font-size: 15px;
+            }
+            
+            .demo-section {
+                padding: 10px;
+                font-size: 0.75rem;
+            }
+        }
+        
+        /* Grands écrans (> 1400px) */
+        @media (min-width: 1400px) {
+            .feature-card {
+                padding: 35px;
+            }
+            
+            .login-card {
+                padding: 50px;
+            }
+        }
+        
+        /* Ultra grands écrans (> 1920px) */
+        @media (min-width: 1920px) {
+            .container-fluid {
+                max-width: 2400px;
+                margin: 0 auto;
+            }
+        }
+        
+        .form-control {
+            background: rgba(40, 40, 40, 0.8);
+            border: 1px solid rgba(80, 80, 80, 0.5);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 8px;
+        }
+        
+        .form-control:focus {
+            background: rgba(50, 50, 50, 0.9);
+            border-color: #4F7CFF;
+            color: #fff;
+            box-shadow: 0 0 0 0.2rem rgba(79, 124, 255, 0.25);
+        }
+        
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .btn-primary {
+            background: #4F7CFF;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: #3D6AE8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 124, 255, 0.4);
+        }
+        
+        .logo {
+            background: #4F7CFF;
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .text-primary-custom {
+            color: #4F7CFF;
+        }
+        
+        .text-muted-custom {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .demo-section {
+            background: rgba(40, 40, 40, 0.5);
+            border: 1px solid rgba(60, 60, 60, 0.5);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .demo-credentials {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin: 5px 0;
+        }
+        
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.5);
+            z-index: 10;
+        }
+        
+        .password-toggle:hover {
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        a {
+            color: #4F7CFF;
+            text-decoration: none;
+        }
+        
+        a:hover {
+            color: #3D6AE8;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid px-0">
+        <div class="row g-0 min-vh-100">
+            <!-- Section gauche - Fonctionnalités -->
+            <div class="col-lg-7 p-3 p-md-4 p-lg-5 features-section">
+                <div class="mb-5">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="logo">
+                            <i class="fas fa-graduation-cap"></i>
+                        </div>
+                        <h1 class="ms-3 mb-0 fw-bold">EduPlatform</h1>
+                    </div>
+                    <p class="text-muted-custom fs-5">Plateforme pédagogique moderne pour l'enseignement secondaire</p>
+                </div>
+                
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="feature-card">
+                            <i class="fas fa-book-open feature-icon"></i>
+                            <h3 class="h5 fw-bold mb-3">Gestion des cours</h3>
+                            <p class="text-muted-custom mb-0">Créez et organisez vos cours avec un éditeur riche et intuitif</p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="feature-card">
+                            <i class="fas fa-users feature-icon"></i>
+                            <h3 class="h5 fw-bold mb-3">Suivi des élèves</h3>
+                            <p class="text-muted-custom mb-0">Suivez la progression de vos élèves en temps réel</p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="feature-card">
+                            <i class="fas fa-chart-bar feature-icon"></i>
+                            <h3 class="h5 fw-bold mb-3">Analytics avancés</h3>
+                            <p class="text-muted-custom mb-0">Visualisez les performances avec des graphiques détaillés</p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="feature-card">
+                            <i class="fas fa-graduation-cap feature-icon"></i>
+                            <h3 class="h5 fw-bold mb-3">Correction facilitée</h3>
+                            <p class="text-muted-custom mb-0">Corrigez les devoirs rapidement avec une interface optimisée</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Section droite - Formulaire de connexion -->
+            <div class="col-lg-5 col-12 d-flex align-items-center justify-content-center p-3 p-md-4 p-lg-5 login-section">
+                <div class="login-card w-100" style="max-width: 450px;">
+                    <!-- Logo mobile uniquement -->
+                    <div class="d-lg-none mb-4 text-center">
+                        <div class="d-flex align-items-center justify-content-center mb-3">
+                            <div class="logo">
+                                <i class="fas fa-graduation-cap"></i>
+                            </div>
+                            <h1 class="ms-3 mb-0 fw-bold fs-3">EduPlatform</h1>
+                        </div>
+                    </div>
+                    
+                    <h2 class="fw-bold mb-2">Connexion</h2>
+                    <p class="text-muted-custom mb-4">Connectez-vous à votre espace professeur</p>
+                    
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" placeholder="professeur@ecole.fr" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Mot de passe</label>
+                            <div class="position-relative">
+                                <input type="password" class="form-control" id="password" placeholder="••••••••" required>
+                                <i class="fas fa-eye password-toggle" id="togglePassword"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-end mb-4">
+                            <a href="#" class="text-primary-custom">Mot de passe oublié ?</a>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100 mb-3">Se connecter</button>
+                        
+                        <div class="text-center">
+                            <span class="text-muted-custom">Vous n'avez pas de compte ? </span>
+                            <a href="#" class="text-primary-custom">Créer un compte</a>
+                        </div>
+                    </form>
+                    
+                    <div class="demo-section">
+                        <p class="text-muted-custom mb-2 fw-bold" style="font-size: 0.75rem;">COMPTE DE DÉMONSTRATION</p>
+                        <p class="demo-credentials mb-1"><strong>Identifiants de test :</strong></p>
+                        <p class="demo-credentials mb-1">Email : <strong>prof@demo.fr</strong></p>
+                        <p class="demo-credentials mb-0">Mot de passe : <strong>demo123</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Toggle password visibility
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+        
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            this.classList.toggle('fa-eye');
+            this.classList.toggle('fa-eye-slash');
+        });
+        
+        // Form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            // Simulation de connexion
+            if (email && password) {
+                alert('Connexion réussie!\nEmail: ' + email);
+                // Ici vous pouvez ajouter votre logique de connexion
+            }
+        });
+        
+        // Animation au chargement
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.feature-card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html>
