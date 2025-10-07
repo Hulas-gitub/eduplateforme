@@ -244,7 +244,6 @@
             box-shadow: 0 4px 12px rgba(79, 124, 255, 0.3);
         }
         
-        /* Modal pour changer la photo */
         .photo-modal {
             display: none;
             position: fixed;
@@ -418,7 +417,6 @@
 
     <div class="container">
         <div class="profile-container">
-            <!-- Carte Photo de profil -->
             <div class="profile-photo-card">
                 <h3>Photo de profil</h3>
                 <div class="photo-wrapper">
@@ -429,7 +427,6 @@
                 </div>
             </div>
 
-            <!-- Carte Informations personnelles -->
             <div class="profile-info-card">
                 <div class="card-header-custom">
                     <h3>Informations personnelles</h3>
@@ -489,7 +486,6 @@
             </div>
         </div>
 
-        <!-- Section Mot de passe -->
         <div style="margin-top: 30px;">
             <div class="profile-info-card">
                 <div class="card-header-custom">
@@ -544,7 +540,6 @@
         </div>
     </div>
 
-    <!-- Modal pour changer la photo -->
     <div class="photo-modal" id="photoModal">
         <div class="photo-modal-content">
             <div class="modal-header-custom">
@@ -574,19 +569,17 @@
     </div>
 
     <script>
-        // Theme Toggle - SYSTÈME DE THÈME CLAIR/SOMBRE
+        // Theme Toggle
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');
         const body = document.body;
         
-        // Charger le thème sauvegardé
         const currentTheme = localStorage.getItem('theme') || 'light';
         if (currentTheme === 'dark') {
             body.classList.add('dark-mode');
             themeIcon.className = 'fas fa-sun';
         }
         
-        // Basculer entre les thèmes
         themeToggle.addEventListener('click', () => {
             body.classList.toggle('dark-mode');
             if (body.classList.contains('dark-mode')) {
@@ -598,16 +591,55 @@
             }
         });
 
-        // Gestion du bouton retour - Navigation intelligente
+        // NAVIGATION INTELLIGENTE - CORRIGÉE
         const backBtn = document.getElementById('backBtn');
         
         backBtn.addEventListener('click', function() {
-            // Vérifier s'il y a un historique de navigation
-            if (document.referrer && document.referrer !== '') {
-                // Si la page précédente existe dans l'historique, y retourner
+            // Récupérer le referrer (page précédente)
+            const referrer = document.referrer;
+            
+            // Si on a un referrer et qu'il provient du même domaine
+            if (referrer && referrer.includes(window.location.hostname)) {
+                // Extraire le nom du fichier HTML depuis le referrer
+                const referrerFileName = referrer.split('/').pop().split('?')[0];
+                
+                // Liste des pages valides de professeur
+                const profPages = [
+                    'tableau-de-bord-prof.html',
+                    'cours-prof.html',
+                    'classe-prof.html',
+                    'emploi-du-temps-prof.html',
+                    'devoir-prof.html',
+                    'notification-prof.html'
+                ];
+                
+                // Liste des pages valides d'élève
+                const elevePages = [
+                    'tableau-de-bord-eleve.html',
+                    'cours-eleve.html',
+                    'devoirs-eleve.html',
+                    'emploi-du-temps-eleve.html'
+                ];
+                
+                // Vérifier si le referrer est une page prof
+                if (profPages.includes(referrerFileName)) {
+                    window.location.href = referrerFileName;
+                }
+                // Vérifier si le referrer est une page élève
+                else if (elevePages.includes(referrerFileName)) {
+                    window.location.href = referrerFileName;
+                }
+                // Si le referrer existe mais n'est pas reconnu, utiliser history.back()
+                else {
+                    window.history.back();
+                }
+            } 
+            // Si pas de referrer, essayer history.back()
+            else if (window.history.length > 1) {
                 window.history.back();
-            } else {
-                // Sinon, rediriger vers le tableau de bord par défaut
+            }
+            // En dernier recours, aller au tableau de bord élève
+            else {
                 window.location.href = 'tableau-de-bord-eleve.html';
             }
         });
@@ -616,8 +648,6 @@
         const editBtn = document.getElementById('editBtn');
         const saveBtn = document.getElementById('saveBtn');
         const formInputs = document.querySelectorAll('#profileForm input:not(#date_inscription), #profileForm select');
-        const dateInscription = document.getElementById('date_inscription');
-
         let isEditMode = false;
 
         editBtn.addEventListener('click', () => {
@@ -654,7 +684,6 @@
             console.log('Données du formulaire:', formData);
             alert('Profil mis à jour avec succès !');
             
-            // Réinitialiser le mode édition
             formInputs.forEach(input => {
                 input.disabled = true;
             });
@@ -674,12 +703,10 @@
 
         let selectedFile = null;
 
-        // Ouvrir le modal
         changePhotoBtn.addEventListener('click', () => {
             photoModal.classList.add('active');
         });
 
-        // Fermer le modal
         const closeModal = () => {
             photoModal.classList.remove('active');
             selectedFile = null;
@@ -693,7 +720,6 @@
             }
         });
 
-        // Gestion de l'upload
         uploadZone.addEventListener('click', () => {
             photoInput.click();
         });
@@ -727,14 +753,12 @@
         });
 
         function handleFileSelection(file) {
-            // Vérifier le type de fichier
             const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'image/svg+xml'];
             if (!allowedTypes.includes(file.type)) {
                 alert('Type de fichier non autorisé. Formats acceptés: JPG, PNG, GIF, BMP, WEBP, SVG');
                 return;
             }
 
-            // Vérifier la taille (5MB max)
             if (file.size > 5 * 1024 * 1024) {
                 alert('Le fichier est trop volumineux. Taille maximale: 5MB');
                 return;
@@ -742,7 +766,6 @@
 
             selectedFile = file;
             
-            // Prévisualisation
             const reader = new FileReader();
             reader.onload = (e) => {
                 const img = document.createElement('img');
@@ -762,14 +785,12 @@
             uploadZone.querySelector('.upload-subtext').textContent = 'Fichier sélectionné - Cliquez sur Confirmer';
         }
 
-        // Confirmer le changement de photo
         modalConfirm.addEventListener('click', () => {
             if (!selectedFile) {
                 alert('Veuillez sélectionner une photo');
                 return;
             }
 
-            // Appliquer la photo au profil principal
             const reader = new FileReader();
             reader.onload = (e) => {
                 const img = document.createElement('img');
@@ -796,7 +817,6 @@
         const strengthBar = document.getElementById('strengthBar');
         const strengthText = document.getElementById('strengthText');
 
-        // Afficher/masquer les mots de passe
         document.querySelectorAll('.toggle-password').forEach(icon => {
             icon.addEventListener('click', function() {
                 const targetId = this.getAttribute('data-target');
@@ -814,7 +834,6 @@
             });
         });
 
-        // Indicateur de force du mot de passe
         newPasswordInput.addEventListener('input', function() {
             const password = this.value;
             
@@ -827,14 +846,12 @@
             
             let strength = 0;
             
-            // Critères de force
             if (password.length >= 8) strength += 25;
             if (password.length >= 12) strength += 25;
             if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength += 25;
             if (/\d/.test(password)) strength += 15;
             if (/[^a-zA-Z0-9]/.test(password)) strength += 10;
             
-            // Mise à jour de la barre et du texte
             strengthBar.style.width = strength + '%';
             
             if (strength <= 25) {
@@ -856,7 +873,6 @@
             }
         });
 
-        // Soumission du formulaire de mot de passe
         passwordForm.addEventListener('submit', function(e) {
             e.preventDefault();
             
@@ -864,7 +880,6 @@
             const newPassword = document.getElementById('new_password').value;
             const confirmPassword = document.getElementById('confirm_password').value;
             
-            // Validations
             if (!currentPassword) {
                 alert('Veuillez entrer votre mot de passe actuel');
                 return;
@@ -890,15 +905,12 @@
                 return;
             }
             
-            // Simuler la sauvegarde
             console.log('Changement de mot de passe');
             alert('Mot de passe modifié avec succès !');
             
-            // Réinitialiser le formulaire
             passwordForm.reset();
             passwordStrength.style.display = 'none';
             
-            // Réinitialiser les icônes des yeux
             document.querySelectorAll('.toggle-password').forEach(icon => {
                 icon.classList.remove('fa-eye-slash');
                 icon.classList.add('fa-eye');

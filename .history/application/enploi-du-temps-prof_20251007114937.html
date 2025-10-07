@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPlatform - Emploi du Temps</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="./application/assets/images/logo.png">
+    <style>
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --bg-sidebar: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #6c757d;
+            --border-color: #e9ecef;
+            --accent-color: #4F7CFF;
+            --accent-hover: #3D6AE8;
+            --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #06b6d4;
+            --purple-color: #8b5cf6;
+            --break-color: #fef3c7;
+        }
+        body.dark-mode {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-sidebar: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --border-color: #2a2a2a;
+            --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --break-color: #422006;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            overflow-y: auto;
+            transform: translateX(-100%);
+        }
+        .sidebar.active {
+            transform: translateX(0);
+        }
+        @media (min-width: 992px) {
+            .sidebar {
+                transform: translateX(0);
+            }
+        }
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .logo {
+            width: 42px;
+            height: 42px;
+            background: var(--accent-color);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+        .logo-text h2 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .logo-text p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 15px;
+        }
+        .menu-item:hover {
+            background: var(--bg-primary);
+        }
+        .menu-item.active {
+            background: var(--accent-color);
+            color: white;
+        }
+        .menu-item i {
+            width: 22px;
+            font-size: 19px;
+        }
+        .logout-btn {
+            color: var(--danger-color);
+            margin-top: auto;
+        }
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 999;
+            transition: all 0.3s ease;
+        }
+        @media (min-width: 992px) {
+            .header {
+                left: 280px;
+                width: calc(100% - 280px);
+            }
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .hamburger {
+            display: block;
+            font-size: 26px;
+            cursor: pointer;
+            color: var(--text-primary);
+            z-index: 1001;
+        }
+        @media (min-width: 992px) {
+            .hamburger {
+                display: none;
+            }
+        }
+        .current-datetime {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 18px;
+        }
+        .theme-toggle:hover {
+            border-color: var(--accent-color);
+        }
+        .notification-btn {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 18px;
+        }
+        .notification-btn:hover {
+            border-color: var(--accent-color);
+        }
+        .notification-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 20px;
+            height: 20px;
+            background: var(--danger-color);
+            border-radius: 50%;
+            font-size: 11px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 10px;
+            transition: background 0.2s ease;
+        }
+        .user-profile:hover {
+            background: var(--bg-primary);
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-color), var(--purple-color));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            border: 2px solid var(--bg-secondary);
+            box-shadow: 0 2px 8px rgba(79, 124, 255, 0.2);
+        }
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .user-role {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .main-content {
+            margin-top: 80px;
+            padding: 20px;
+            flex: 1;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        @media (min-width: 992px) {
+            .main-content {
+                margin-left: 280px;
+                width: calc(100% - 280px);
+            }
+        }
+        .page-header {
+            margin-bottom: 25px;
+        }
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        .calendar-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            overflow-x: auto;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .calendar-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+        }
+        .calendar-nav-btn {
+            padding: 8px 16px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .calendar-nav-btn:hover {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: 80px repeat(5, 1fr);
+            gap: 1px;
+            background: var(--border-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            min-width: 900px;
+        }
+        .calendar-cell {
+            background: var(--bg-secondary);
+            padding: 0;
+            min-height: 80px;
+            position: relative;
+        }
+        .calendar-header-cell {
+            background: var(--bg-primary);
+            font-weight: 700;
+            text-align: center;
+            padding: 15px 10px;
+            min-height: auto;
+        }
+        .calendar-time-cell {
+            background: var(--bg-primary);
+            font-weight: 600;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .lunch-break-cell {
+            background: var(--break-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--warning-color);
+            font-style: italic;
+        }
+        .day-name {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .day-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .course-block {
+            position: absolute;
+            left: 2px;
+            right: 2px;
+            border-radius: 6px;
+            padding: 8px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+        .course-block:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 20;
+        }
+        .course-name {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .course-teacher {
+            font-size: 11px;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 2px;
+        }
+        .course-room {
+            font-size: 11px;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .mobile-schedule {
+            display: none;
+        }
+        .mobile-day-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: var(--card-shadow);
+        }
+        .mobile-day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        .mobile-day-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .mobile-day-date {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .mobile-period-section {
+            margin-bottom: 20px;
+        }
+        .mobile-period-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mobile-course-item {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .mobile-course-item:last-child {
+            margin-bottom: 0;
+        }
+        .mobile-course-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .mobile-course-time {
+            background: var(--bg-primary);
+            padding: 8px 12px;
+            border-radius: 8px;
+            min-width: 100px;
+            text-align: center;
+        }
+        .mobile-time-range {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .mobile-course-subject {
+            flex: 1;
+        }
+        .mobile-subject-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+        .mobile-course-details {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-left: 12px;
+        }
+        .mobile-detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .mobile-detail-item i {
+            width: 16px;
+            font-size: 14px;
+        }
+        .mobile-no-courses {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-secondary);
+        }
+        .mobile-no-courses i {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+        .course-math { background: #4F7CFF; }
+        .course-physique { background: #ef4444; }
+        .course-francais { background: #8b5cf6; }
+        .course-chimie { background: #06b6d4; }
+        .course-philo { background: #ec4899; }
+        .course-histoire { background: #f59e0b; }
+        .course-anglais { background: #10b981; }
+        .course-svt { background: #7c3aed; }
+        .course-informatique { background: #f97316; }
+        .course-espagnol { background: #ea580c; }
+        .mobile-course-item.course-math { border-left-color: #4F7CFF; }
+        .mobile-course-item.course-physique { border-left-color: #ef4444; }
+        .mobile-course-item.course-francais { border-left-color: #8b5cf6; }
+        .mobile-course-item.course-chimie { border-left-color: #06b6d4; }
+        .mobile-course-item.course-philo { border-left-color: #ec4899; }
+        .mobile-course-item.course-histoire { border-left-color: #f59e0b; }
+        .mobile-course-item.course-anglais { border-left-color: #10b981; }
+        .mobile-course-item.course-svt { border-left-color: #7c3aed; }
+        .mobile-course-item.course-informatique { border-left-color: #f97316; }
+        .mobile-course-item.course-espagnol { border-left-color: #ea580c; }
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+        }
+        .overlay.active {
+            display: block;
+        }
+        .course-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            z-index: 1002;
+            width: 90%;
+            max-width: 400px;
+            animation: slideIn 0.3s ease;
+        }
+        .course-popup.active {
+            display: block;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+        .course-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .course-popup-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .course-popup-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        .course-popup-content {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .course-popup-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .course-popup-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: white;
+        }
+        .course-popup-info {
+            flex: 1;
+        }
+        .course-popup-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 2px;
+        }
+        .course-popup-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 30px 20px 20px;
+            margin-top: auto;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        @media (min-width: 992px) {
+            .footer {
+                margin-left: 280px;
+                width: calc(100% - 280px);
+            }
+        }
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+        .footer-section h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .footer-links {
+            list-style: none;
+            padding: 0;
+        }
+        .footer-links li {
+            margin-bottom: 10px;
+        }
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s ease;
+        }
+        .footer-links a:hover {
+            color: var(--accent-color);
+        }
+        .social-links {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .social-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+            font-size: 15px;
+        }
+        .social-icon:hover {
+            background: var(--accent-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+        .footer-bottom {
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .footer-bottom-links {
+            display: flex;
+            gap: 16px;
+        }
+        .footer-bottom-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .footer-bottom-links a:hover {
+            color: var(--accent-color);
+        }
+        @media (max-width: 991px) {
+            .calendar-grid {
+                display: none !important;
+            }
+            .mobile-schedule {
+                display: block;
+            }
+        }
+        @media (max-width: 768px) {
+            .calendar-nav {
+                width: 100%;
+            }
+            .calendar-nav-btn {
+                flex: 1;
+                font-size: 13px;
+                padding: 10px 8px;
+            }
+            .footer-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .footer-bottom {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+            .footer-bottom-links {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+        :root {
+            --bg-card: rgba(255, 255, 255, 0.98);
+            --text-muted: rgba(0, 0, 0, 0.5);
+        }
+        body.dark-mode {
+            --bg-card: rgba(20, 20, 20, 0.95);
+            --text-muted: rgba(255, 255, 255, 0.5);
+        }
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .popup-overlay.active {
+            display: flex !important;
+        }
+        .popup-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+            color: var(--text-primary);
+        }
+        .text-muted-custom {
+            color: var(--text-muted);
+        }
+        .btn-cancel {
+            padding: 10px 24px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+        .btn-cancel:hover {
+            background: var(--border-color);
+        }
+        .btn-logout {
+            padding: 10px 24px;
+            border-radius: 8px;
+            border: none;
+            background: #ef4444;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+        .btn-logout:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+        }
+        @keyframes slideUp {
+            from { 
+                transform: translateY(30px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
+                opacity: 1; 
+            }
+        }
+        @media (max-width: 576px) {
+            .popup-content {
+                padding: 30px 20px;
+                width: 95%;
+                margin: 0 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="logo-container">
+            <div class="logo">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <div class="logo-text">
+                <h2>EduPlatform</h2>
+                <p>Cours de Soutien</p>
+            </div>
+        </div>
+        <nav>
+            <a href="tableau-de-bord-eleve.html" class="menu-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Tableau de bord</span>
+            </a>
+            <a href="cours-eleve.html" class="menu-item">
+                <i class="fas fa-book-open"></i>
+                <span>Mes matières</span>
+            </a>
+            <a href="devoirs-eleve.html" class="menu-item">
+                <i class="fas fa-pencil"></i>
+                <span>Mes devoirs</span>
+            </a>
+            <a href="#" class="menu-item active">
+                <i class="fas fa-calendar-alt"></i>
+                <span>Emploi du temps</span>
+            </a>
+            <a href="profile.html" class="menu-item">
+                <i class="fas fa-user"></i>
+                <span>Profile</span>
+            </a>
+        </nav>
+        <a href="#" class="menu-item logout-btn" id="logoutBtn" style="margin-top: 40px;">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Déconnexion</span>
+        </a>
+    </aside>
+    
+    <header class="header" id="header">
+        <div class="header-left">
+            <i class="fas fa-bars hamburger" id="hamburger"></i>
+        </div>
+        <div class="header-right">
+            <div class="theme-toggle" id="themeToggle">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </div>
+            <div class="notification-btn" id="notificationBtn">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge">5</span>
+            </div>
+            <div class="user-profile">
+                <div class="user-avatar">JD</div>
+                <div class="user-info d-none d-md-block">
+                    <div class="user-name">Jean Dupont</div>
+                    <div class="user-role">Terminale S</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="course-popup" id="coursePopup">
+        <div class="course-popup-header">
+            <div class="course-popup-title" id="popupCourseTitle">Détails du cours</div>
+            <button class="course-popup-close" id="popupClose">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="course-popup-content">
+            <div class="course-popup-item">
+                <div class="course-popup-icon" id="popupCourseIcon">
+                    <i class="fas fa-book"></i>
+                </div>
+                <div class="course-popup-info">
+                    <div class="course-popup-label">Matière</div>
+                    <div class="course-popup-value" id="popupCourseName">Mathématiques</div>
+                </div>
+            </div>
+            <div class="course-popup-item">
+                <div class="course-popup-icon" style="background: #8b5cf6;">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="course-popup-info">
+                    <div class="course-popup-label">Professeur</div>
+                    <div class="course-popup-value" id="popupCourseTeacher">M. Dubois</div>
+                </div>
+            </div>
+            <div class="course-popup-item">
+                <div class="course-popup-icon" style="background: #06b6d4;">
+                    <i class="fas fa-door-open"></i>
+                </div>
+                <div class="course-popup-info">
+                    <div class="course-popup-label">Salle</div>
+                    <div class="course-popup-value" id="popupCourseRoom">B2</div>
+                </div>
+            </div>
+            <div class="course-popup-item">
+                <div class="course-popup-icon" style="background: #f59e0b;">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="course-popup-info">
+                    <div class="course-popup-label">Durée</div>
+                    <div class="course-popup-value" id="popupCourseDuration">2 heures</div>
+                </div>
+            </div>
+            <div class="course-popup-item">
+                <div class="course-popup-icon" style="background: #ef4444;">
+                    <i class="fas fa-calendar-day"></i>
+                </div>
+                <div class="course-popup-info">
+                    <div class="course-popup-label">Heure</div>
+                    <div class="course-popup-value" id="popupCourseTime">8h00 - 10h00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="main-content" id="mainContent">
+        <div class="page-header">
+            <h1>📅 Mon Emploi du Temps</h1>
+            <p>Consultez votre emploi du temps de la semaine</p>
+        </div>
+
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <div class="calendar-title" id="weekTitle">Semaine du 29 sept. - 3 oct. 2025</div>
+                <div class="calendar-nav">
+                    <button class="calendar-nav-btn" id="prevWeek">
+                        <i class="fas fa-chevron-left"></i> Précédent
+                    </button>
+                    <button class="calendar-nav-btn" id="currentWeek">Aujourd'hui</button>
+                    <button class="calendar-nav-btn" id="nextWeek">
+                        Suivant <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="mobile-schedule" id="mobileSchedule"></div>
+        </div>
+    </main>
+
+    <footer class="footer" id="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>À Propos</h3>
+                <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-top: 10px;">
+                    EduPlatform est votre plateforme de cours de soutien pour élèves du second cycle.
+                    Tous niveaux, toutes filières, tous objectifs.
+                </p>
+                <div class="social-links">
+                    <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h3>Liens Utiles</h3>
+                <ul class="footer-links">
+                    <li><a href="#">Nos Matières</a></li>
+                    <li><a href="#">Planning des Cours</a></li>
+                    <li><a href="#">Nos Professeurs</a></li>
+                    <li><a href="#">Tarifs</a></li>
+                    <li><a href="#">FAQ</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Support</h3>
+                <ul class="footer-links">
+                    <li><a href="#">Centre d'Aide</a></li>
+                    <li><a href="#">Nous Contacter</a></li>
+                    <li><a href="#">Modalités de Paiement</a></li>
+                    <li><a href="#">Remboursement</a></li>
+                    <li><a href="#">Politique de Confidentialité</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Contact</h3>
+                <ul class="footer-links">
+                    <li><i class="fas fa-envelope" style="margin-right: 6px; color: var(--accent-color);"></i> contact@eduplatform.com</li>
+                    <li><i class="fas fa-phone" style="margin-right: 6px; color: var(--accent-color);"></i> +241 01 23 45 67</li>
+                    <li><i class="fas fa-map-marker-alt" style="margin-right: 6px; color: var(--accent-color);"></i> Libreville, Gabon</li>
+                </ul>
+                <div style="margin-top: 12px;">
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Méthodes de paiement acceptées :</p>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #FF6B35;">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #003087;">
+                            <i class="fab fa-cc-paypal"></i>
+                        </div>
+                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #1A1F71;">
+                            <i class="fab fa-cc-visa"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div>© 2025 EduPlatform. Tous droits réservés.</div>
+            <div class="footer-bottom-links">
+                <a href="#">Mentions Légales</a>
+                <a href="#">Conditions d'Utilisation</a>
+                <a href="#">Politique de Cookies</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const coursesData = [
+            {id: 1, name: 'Mathématiques', teacher: 'M. Dubois', room: 'B204', day: 0, startHour: 8, duration: 2, color: 'math'},
+            {id: 2, name: 'Physique', teacher: 'M. Bernard', room: 'D201', day: 0, startHour: 10, duration: 2, color: 'physique'},
+            {id: 3, name: 'Anglais', teacher: 'Mme Johnson', room: 'B105', day: 0, startHour: 14, duration: 2, color: 'anglais'},
+            {id: 4, name: 'Informatique', teacher: 'M. Leroux', room: 'Labo Info', day: 0, startHour: 16, duration: 2, color: 'informatique'},
+            {id: 5, name: 'Français', teacher: 'Mme Martin', room: 'A101', day: 1, startHour: 8, duration: 2, color: 'francais'},
+            {id: 6, name: 'Chimie', teacher: 'M. Lefebvre', room: 'C301', day: 1, startHour: 10, duration: 2, color: 'chimie'},
+            {id: 7, name: 'Histoire', teacher: 'M. Moreau', room: 'A203', day: 1, startHour: 14, duration: 2, color: 'histoire'},
+            {id: 8, name: 'SVT', teacher: 'Mme Lambert', room: 'Labo SVT', day: 2, startHour: 8, duration: 2, color: 'svt'},
+            {id: 9, name: 'Philosophie', teacher: 'Mme Petit', room: 'A105', day: 2, startHour: 10, duration: 2, color: 'philo'},
+            {id: 10, name: 'Espagnol', teacher: 'Mme Rodriguez', room: 'B107', day: 2, startHour: 14, duration: 2, color: 'espagnol'},
+            {id: 11, name: 'Mathématiques', teacher: 'M. Dubois', room: 'B204', day: 3, startHour: 8, duration: 2, color: 'math'},
+            {id: 12, name: 'Physique', teacher: 'M. Bernard', room: 'D201', day: 3, startHour: 10, duration: 2, color: 'physique'},
+            {id: 13, name: 'Anglais', teacher: 'Mme Johnson', room: 'B105', day: 3, startHour: 14, duration: 2, color: 'anglais'},
+            {id: 14, name: 'Français', teacher: 'Mme Martin', room: 'A101', day: 4, startHour: 8, duration: 2, color: 'francais'},
+            {id: 15, name: 'Histoire', teacher: 'M. Moreau', room: 'A203', day: 4, startHour: 10, duration: 2, color: 'histoire'},
+            {id: 16, name: 'SVT', teacher: 'Mme Lambert', room: 'Labo SVT', day: 4, startHour: 14, duration: 2, color: 'svt'},
+            {id: 17, name: 'Chimie', teacher: 'M. Lefebvre', room: 'C301', day: 4, startHour: 16, duration: 2, color: 'chimie'}
+        ];
+
+        const CALENDAR_CONFIG = {
+            days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'],
+            daysFull: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
+            hours: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+            months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+            monthsShort: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+            cellHeight: 80
+        };
+
+        const colorMap = {
+            'math': { bg: '#4F7CFF', icon: '#4F7CFF' },
+            'physique': { bg: '#ef4444', icon: '#ef4444' },
+            'francais': { bg: '#8b5cf6', icon: '#8b5cf6' },
+            'chimie': { bg: '#06b6d4', icon: '#06b6d4' },
+            'philo': { bg: '#ec4899', icon: '#ec4899' },
+            'histoire': { bg: '#f59e0b', icon: '#f59e0b' },
+            'anglais': { bg: '#10b981', icon: '#10b981' },
+            'svt': { bg: '#7c3aed', icon: '#7c3aed' },
+            'informatique': { bg: '#f97316', icon: '#f97316' },
+            'espagnol': { bg: '#ea580c', icon: '#ea580c' }
+        };
+
+        let currentWeekOffset = 0;
+
+        function getWeekDates(offset = 0) {
+            const today = new Date();
+            const currentDay = today.getDay();
+            const diff = currentDay === 0 ? -6 : 1 - currentDay;
+            const monday = new Date(today);
+            monday.setDate(today.getDate() + diff + (offset * 7));
+
+            const weekDates = [];
+            for (let i = 0; i < 5; i++) {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + i);
+                weekDates.push(date);
+            }
+            return weekDates;
+        }
+
+        function formatDate(date) {
+            const day = date.getDate();
+            const month = CALENDAR_CONFIG.monthsShort[date.getMonth()];
+            return `${day} ${month}`;
+        }
+
+        function createHeaderCell(content) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-header-cell';
+            cell.innerHTML = content;
+            return cell;
+        }
+
+        function createTimeCell(hour, isLunchBreak = false) {
+            const cell = document.createElement('div');
+            if (isLunchBreak) {
+                cell.className = 'lunch-break-cell';
+                cell.innerHTML = '<i class="fas fa-utensils"></i> Pause Déjeuner';
+            } else {
+                cell.className = 'calendar-time-cell';
+                cell.textContent = `${hour}h`;
+            }
+            return cell;
+        }
+
+        function createCourseBlock(course) {
+            const courseBlock = document.createElement('div');
+            courseBlock.className = `course-block course-${course.color}`;
+            
+            const startHourInGrid = course.startHour;
+            const rowPosition = CALENDAR_CONFIG.hours.indexOf(startHourInGrid);
+            
+            courseBlock.style.height = `${course.duration * CALENDAR_CONFIG.cellHeight - 4}px`;
+            courseBlock.style.top = `2px`;
+
+            courseBlock.innerHTML = `
+                <div class="course-name">${course.name}</div>
+                <div class="course-teacher">
+                    <i class="fas fa-user"></i> ${course.teacher}
+                </div>
+                <div class="course-room">
+                    <i class="fas fa-map-marker-alt"></i> ${course.room}
+                </div>
+            `;
+
+            courseBlock.addEventListener('click', () => {
+                showCourseDetails(course);
+            });
+
+            return courseBlock;
+        }
+
+        function showCourseDetails(course) {
+            const endHour = course.startHour + course.duration;
+            const popup = document.getElementById('coursePopup');
+            const popupCourseIcon = document.getElementById('popupCourseIcon');
+            const popupCourseName = document.getElementById('popupCourseName');
+            const popupCourseTeacher = document.getElementById('popupCourseTeacher');
+            const popupCourseRoom = document.getElementById('popupCourseRoom');
+            const popupCourseDuration = document.getElementById('popupCourseDuration');
+            const popupCourseTime = document.getElementById('popupCourseTime');
+            const popupCourseTitle = document.getElementById('popupCourseTitle');
+
+            const colorInfo = colorMap[course.color];
+
+            popupCourseIcon.style.background = colorInfo.bg;
+            popupCourseTitle.textContent = course.name;
+            popupCourseName.textContent = course.name;
+            popupCourseTeacher.textContent = course.teacher;
+            popupCourseRoom.textContent = course.room;
+            popupCourseDuration.textContent = `${course.duration} heure${course.duration > 1 ? 's' : ''}`;
+            
+            const startMinutes = (course.startHour % 1) * 60;
+            const endMinutes = (endHour % 1) * 60;
+            const startTime = `${Math.floor(course.startHour)}h${startMinutes === 0 ? '00' : startMinutes}`;
+            const endTime = `${Math.floor(endHour)}h${endMinutes === 0 ? '00' : endMinutes}`;
+            popupCourseTime.textContent = `${startTime} - ${endTime}`;
+
+            popup.classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        function getCoursesForDay(dayIndex) {
+            return coursesData.filter(course => course.day === dayIndex);
+        }
+
+        function generateCalendarHeader(grid, weekDates) {
+            grid.appendChild(createHeaderCell(''));
+
+            CALENDAR_CONFIG.days.forEach((day, index) => {
+                const headerContent = `
+                    <div class="day-name">${day}</div>
+                    <div class="day-date">${formatDate(weekDates[index])}</div>
+                `;
+                grid.appendChild(createHeaderCell(headerContent));
+            });
+        }
+
+        function generateCalendarRows(grid) {
+            CALENDAR_CONFIG.hours.forEach(hour => {
+                const isLunchBreak = (hour === 12 || hour === 13);
+                grid.appendChild(createTimeCell(hour, isLunchBreak));
+
+                CALENDAR_CONFIG.days.forEach((day, dayIndex) => {
+                    const cell = document.createElement('div');
+                    
+                    if (isLunchBreak) {
+                        cell.className = 'calendar-cell lunch-break-cell';
+                    } else {
+                        cell.className = 'calendar-cell';
+                    }
+                    
+                    cell.setAttribute('data-day', dayIndex);
+                    cell.setAttribute('data-hour', hour);
+
+                    if (!isLunchBreak) {
+                        const courses = getCoursesForDay(dayIndex).filter(course => {
+                            return course.startHour === hour;
+                        });
+
+                        courses.forEach(course => {
+                            cell.appendChild(createCourseBlock(course));
+                        });
+                    }
+
+                    grid.appendChild(cell);
+                });
+            });
+        }
+
+        function generateMobileSchedule(weekDates) {
+            const mobileSchedule = document.getElementById('mobileSchedule');
+            mobileSchedule.innerHTML = '';
+
+            CALENDAR_CONFIG.days.forEach((dayName, dayIndex) => {
+                const dayCard = document.createElement('div');
+                dayCard.className = 'mobile-day-card';
+
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'mobile-day-header';
+                dayHeader.innerHTML = `
+                    <div class="mobile-day-name">${dayName}</div>
+                    <div class="mobile-day-date">${formatDate(weekDates[dayIndex])}</div>
+                `;
+                dayCard.appendChild(dayHeader);
+
+                const dayCourses = coursesData
+                    .filter(course => course.day === dayIndex)
+                    .sort((a, b) => a.startHour - b.startHour);
+
+                if (dayCourses.length === 0) {
+                    const noCourses = document.createElement('div');
+                    noCourses.className = 'mobile-no-courses';
+                    noCourses.innerHTML = '<i class="fas fa-calendar-times"></i><br>Aucun cours prévu ce jour';
+                    dayCard.appendChild(noCourses);
+                } else {
+                    const morningCourses = dayCourses.filter(c => c.startHour < 12);
+                    const afternoonCourses = dayCourses.filter(c => c.startHour >= 14);
+
+                    if (morningCourses.length > 0) {
+                        const morningSection = document.createElement('div');
+                        morningSection.className = 'mobile-period-section';
+                        morningSection.innerHTML = '<div class="mobile-period-title"><i class="fas fa-sun"></i> Matinée</div>';
+                        
+                        morningCourses.forEach(course => {
+                            morningSection.appendChild(createMobileCourseItem(course));
+                        });
+                        
+                        dayCard.appendChild(morningSection);
+                    }
+
+                    if (afternoonCourses.length > 0) {
+                        const afternoonSection = document.createElement('div');
+                        afternoonSection.className = 'mobile-period-section';
+                        afternoonSection.innerHTML = '<div class="mobile-period-title"><i class="fas fa-cloud-sun"></i> Après-midi</div>';
+                        
+                        afternoonCourses.forEach(course => {
+                            afternoonSection.appendChild(createMobileCourseItem(course));
+                        });
+                        
+                        dayCard.appendChild(afternoonSection);
+                    }
+                }
+
+                mobileSchedule.appendChild(dayCard);
+            });
+        }
+
+        function createMobileCourseItem(course) {
+            const courseItem = document.createElement('div');
+            courseItem.className = `mobile-course-item course-${course.color}`;
+
+            const endHour = course.startHour + course.duration;
+            const startMinutes = (course.startHour % 1) * 60;
+            const endMinutes = (endHour % 1) * 60;
+
+            courseItem.innerHTML = `
+                <div class="mobile-course-header">
+                    <div class="mobile-course-time">
+                        <div class="mobile-time-range">${Math.floor(course.startHour)}h${startMinutes === 0 ? '00' : startMinutes} - ${Math.floor(endHour)}h${endMinutes === 0 ? '00' : endMinutes}</div>
+                    </div>
+                    <div class="mobile-course-subject">
+                        <div class="mobile-subject-name">${course.name}</div>
+                    </div>
+                </div>
+                <div class="mobile-course-details">
+                    <div class="mobile-detail-item">
+                        <i class="fas fa-user"></i>
+                        <span>${course.teacher}</span>
+                    </div>
+                    <div class="mobile-detail-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Salle ${course.room}</span>
+                    </div>
+                </div>
+            `;
+
+            courseItem.addEventListener('click', () => {
+                showCourseDetails(course);
+            });
+
+            return courseItem;
+        }
+
+        function updateWeekTitle(weekDates) {
+            const weekTitle = document.getElementById('weekTitle');
+            const firstDay = weekDates[0];
+            const lastDay = weekDates[4];
+            weekTitle.textContent = `Semaine du ${formatDate(firstDay)} - ${formatDate(lastDay)} ${lastDay.getFullYear()}`;
+        }
+
+        function generateCalendar() {
+            const calendarGrid = document.getElementById('calendarGrid');
+            const weekDates = getWeekDates(currentWeekOffset);
+
+            updateWeekTitle(weekDates);
+            calendarGrid.innerHTML = '';
+            generateCalendarHeader(calendarGrid, weekDates);
+            generateCalendarRows(calendarGrid);
+            generateMobileSchedule(weekDates);
+        }
+
+        function initializeNavigation() {
+            document.getElementById('prevWeek').addEventListener('click', () => {
+                currentWeekOffset--;
+                generateCalendar();
+            });
+            document.getElementById('nextWeek').addEventListener('click', () => {
+                currentWeekOffset++;
+                generateCalendar();
+            });
+            document.getElementById('currentWeek').addEventListener('click', () => {
+                currentWeekOffset = 0;
+                generateCalendar();
+            });
+        }
+
+        function initializeSidebar() {
+            const hamburger = document.getElementById('hamburger');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+
+            hamburger.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                overlay.classList.toggle('active');
+            });
+
+            overlay.addEventListener('click', () => {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                document.getElementById('coursePopup').classList.remove('active');
+            });
+        }
+
+        function initializeTheme() {
+            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
+            const body = document.body;
+
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                themeIcon.className = 'fas fa-sun';
+            }
+
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('dark-mode');
+                if (body.classList.contains('dark-mode')) {
+                    themeIcon.className = 'fas fa-sun';
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    themeIcon.className = 'fas fa-moon';
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+        }
+
+        function initializePopup() {
+            const popupClose = document.getElementById('popupClose');
+
+            popupClose.addEventListener('click', () => {
+                document.getElementById('coursePopup').classList.remove('active');
+                document.getElementById('overlay').classList.remove('active');
+            });
+        }
+
+        function initializeApp() {
+            initializeSidebar();
+            initializeTheme();
+            initializeNavigation();
+            initializePopup();
+            generateCalendar();
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>

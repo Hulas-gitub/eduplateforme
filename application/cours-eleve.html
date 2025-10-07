@@ -7,8 +7,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="assets/css/style.css">
-      <link rel="icon" type="image/png" href="./application/assets/images/logo.png">
     <style>
         :root {
             --bg-primary: #f8f9fa;
@@ -154,27 +152,6 @@
                 display: block;
             }
         }
-        .search-bar {
-            width: 450px;
-            position: relative;
-        }
-        .search-bar input {
-            width: 100%;
-            padding: 12px 18px 12px 45px;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            font-size: 15px;
-        }
-        .search-bar i {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-secondary);
-            font-size: 16px;
-        }
         .header-right {
             display: flex;
             align-items: center;
@@ -294,24 +271,6 @@
                 transform: translateY(0);
             }
         }
-        @media (max-width: 768px) {
-            .notification-popup {
-                position: fixed;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-                right: auto;
-                width: 90%;
-                max-width: 380px;
-                max-height: 70vh;
-            }
-        }
-        @media (max-width: 576px) {
-            .notification-popup {
-                width: 95%;
-                max-height: 80vh;
-            }
-        }
         .notification-header {
             padding: 18px 20px;
             border-bottom: 1px solid var(--border-color);
@@ -393,123 +352,6 @@
         .page-header p {
             color: var(--text-secondary);
             font-size: 14px;
-        }
-        .stat-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: var(--card-shadow);
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        .stat-card.card-blue {
-            background: linear-gradient(135deg, rgba(79, 124, 255, 0.1), rgba(79, 124, 255, 0.05));
-            border-color: rgba(79, 124, 255, 0.2);
-        }
-        .stat-card.card-purple {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(139, 92, 246, 0.05));
-            border-color: rgba(139, 92, 246, 0.2);
-        }
-        .stat-card.card-green {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
-            border-color: rgba(16, 185, 129, 0.2);
-        }
-        .stat-card.card-yellow {
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.05));
-            border-color: rgba(245, 158, 11, 0.2);
-        }
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        .stat-card.card-blue::before {
-            background: #4F7CFF;
-        }
-        .stat-card.card-purple::before {
-            background: #8b5cf6;
-        }
-        .stat-card.card-green::before {
-            background: #10b981;
-        }
-        .stat-card.card-yellow::before {
-            background: #f59e0b;
-        }
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-        }
-        .stat-card:hover::before {
-            opacity: 1;
-        }
-        .stat-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 14px;
-        }
-        .stat-title {
-            font-size: 14px;
-            color: var(--text-secondary);
-            font-weight: 600;
-        }
-        .stat-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-        }
-        .stat-value {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 10px;
-            letter-spacing: -0.5px;
-        }
-        .stat-trend {
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 500;
-        }
-        .trend-up {
-            color: var(--success-color);
-        }
-        .trend-down {
-            color: var(--danger-color);
-        }
-        .chart-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: var(--card-shadow);
-        }
-        .chart-header {
-            margin-bottom: 20px;
-        }
-        .chart-header h3 {
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-        .chart-header p {
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .chart-canvas {
-            height: 240px;
-            position: relative;
         }
         .courses-section {
             background: var(--bg-secondary);
@@ -620,6 +462,10 @@
             color: var(--text-primary);
             margin-left: 6px;
         }
+        .course-actions {
+            display: flex;
+            gap: 8px;
+        }
         .course-btn {
             padding: 8px 18px;
             background: var(--bg-primary);
@@ -637,88 +483,20 @@
             color: white;
             border-color: var(--accent-color);
         }
-        .footer {
-            background: var(--bg-secondary);
-            border-top: 1px solid var(--border-color);
-            padding: 30px 20px 20px;
-            margin-left: 0;
-            margin-top: auto;
-            transition: margin-left 0.3s ease;
-        }
-        @media (min-width: 993px) {
-            .footer {
-                margin-left: 280px;
-            }
-        }
-        .footer-content {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 30px;
-            margin-bottom: 20px;
-        }
-        .footer-section h3 {
-            font-size: 16px;
-            font-weight: 700;
-            margin-bottom: 14px;
-        }
-        .footer-links {
-            list-style: none;
-            padding: 0;
-        }
-        .footer-links li {
-            margin-bottom: 10px;
-        }
-        .footer-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
+        .delete-btn {
+            padding: 8px 12px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 8px;
             font-size: 13px;
-            transition: color 0.2s ease;
-        }
-        .footer-links a:hover {
-            color: var(--accent-color);
-        }
-        .social-links {
-            display: flex;
-            gap: 10px;
-            margin-top: 12px;
-        }
-        .social-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: var(--bg-primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-primary);
+            cursor: pointer;
             transition: all 0.2s ease;
-            font-size: 15px;
+            color: var(--danger-color);
         }
-        .social-icon:hover {
-            background: var(--accent-color);
+        .delete-btn:hover {
+            background: var(--danger-color);
             color: white;
-            transform: translateY(-2px);
-        }
-        .footer-bottom {
-            padding-top: 20px;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .footer-bottom-links {
-            display: flex;
-            gap: 16px;
-        }
-        .footer-bottom-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            transition: color 0.2s ease;
-        }
-        .footer-bottom-links a:hover {
-            color: var(--accent-color);
+            border-color: var(--danger-color);
         }
         .overlay {
             display: none;
@@ -733,8 +511,7 @@
         .overlay.active {
             display: block;
         }
-        /* Styles pour le popup d'inscription prépa */
-        .prepa-popup {
+        .prepa-popup, .delete-popup {
             display: none;
             position: fixed;
             top: 50%;
@@ -750,30 +527,64 @@
             overflow: hidden;
             z-index: 1002;
         }
-        .prepa-popup.active {
+        .delete-popup {
+            max-width: 480px;
+        }
+        .prepa-popup.active, .delete-popup.active {
             display: block;
             animation: slideDown 0.3s ease;
         }
-        .prepa-header {
+        .prepa-header, .delete-header {
             padding: 18px 20px;
             border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-        .prepa-header h3 {
+        .prepa-header h3, .delete-header h3 {
             font-size: 17px;
             font-weight: 700;
         }
-        .prepa-close {
+        .prepa-close, .delete-close {
             font-size: 20px;
             cursor: pointer;
             color: var(--text-secondary);
         }
-        .prepa-content {
+        .prepa-content, .delete-content {
             padding: 20px;
             max-height: 60vh;
             overflow-y: auto;
+        }
+        .delete-content {
+            text-align: center;
+        }
+        .delete-icon-container {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+        .delete-icon-container i {
+            font-size: 40px;
+            color: var(--danger-color);
+        }
+        .delete-content h4 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .delete-content p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .course-name-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
         }
         .prepa-section {
             margin-bottom: 24px;
@@ -824,14 +635,14 @@
             font-size: 14px;
             font-weight: 500;
         }
-        .prepa-footer {
+        .prepa-footer, .delete-footer {
             padding: 18px 20px;
             border-top: 1px solid var(--border-color);
             display: flex;
             justify-content: flex-end;
             gap: 12px;
         }
-        .prepa-btn {
+        .prepa-btn, .delete-popup-btn {
             padding: 10px 20px;
             border-radius: 8px;
             font-size: 14px;
@@ -839,12 +650,12 @@
             cursor: pointer;
             transition: all 0.2s ease;
         }
-        .prepa-btn-cancel {
+        .prepa-btn-cancel, .cancel-delete-btn {
             background: var(--bg-primary);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
         }
-        .prepa-btn-cancel:hover {
+        .prepa-btn-cancel:hover, .cancel-delete-btn:hover {
             background: var(--border-color);
         }
         .prepa-btn-submit {
@@ -861,43 +672,26 @@
             border-color: var(--text-secondary);
             cursor: not-allowed;
         }
+        .confirm-delete-btn {
+            background: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            color: white;
+        }
+        .confirm-delete-btn:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+        }
         @media (max-width: 992px) {
-            .search-bar {
-                width: 100%;
-                max-width: 250px;
-            }
             .main-content {
                 padding: 20px 15px;
-            }
-            .footer {
-                padding: 25px 15px 20px;
-            }
-            .footer-content {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
-            .footer-bottom {
-                flex-direction: column;
-                gap: 12px;
-                text-align: center;
-            }
-            .footer-bottom-links {
-                flex-direction: column;
-                gap: 10px;
             }
         }
         @media (max-width: 576px) {
             .header {
                 padding: 0 12px;
             }
-            .search-bar {
-                display: none;
-            }
             .page-header h1 {
                 font-size: 22px;
-            }
-            .stat-value {
-                font-size: 28px;
             }
             .header-right {
                 gap: 8px;
@@ -909,6 +703,13 @@
             }
             .matieres-grid {
                 grid-template-columns: 1fr;
+            }
+            .course-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            .course-btn, .delete-btn {
+                width: 100%;
             }
         }
     </style>
@@ -942,7 +743,6 @@
                 <i class="fas fa-credit-card"></i>
                 <span>Emploi du temps</span>
             </a>
-          
             <a href="profile.html" class="menu-item">
                 <i class="fas fa-user"></i>
                 <span>Profile</span>
@@ -956,7 +756,6 @@
     <header class="header" id="header">
         <div class="header-left">
             <i class="fas fa-bars hamburger" id="hamburger"></i>
-            
         </div>
         <div class="header-right">
             <div class="theme-toggle" id="themeToggle">
@@ -1011,20 +810,9 @@
                     <span class="notification-time">Il y a 3 jours</span>
                 </div>
             </div>
-            <div class="notification-item">
-                <div class="notification-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <div class="notification-content">
-                    <h4>Nouveau rapport disponible</h4>
-                    <p>Votre rapport de progression du mois est disponible</p>
-                    <span class="notification-time">Il y a 5 jours</span>
-                </div>
-            </div>
         </div>
     </div>
-    
-    <!-- Popup d'inscription aux classes préparatoires -->
+  <!-- Popup d'inscription aux classes préparatoires -->
     <div class="prepa-popup" id="prepaPopup">
         <div class="prepa-header">
             <h3>Inscription aux Classes Préparatoires</h3>
@@ -1161,13 +949,32 @@
         </div>
     </div>
     
+    <!-- Popup de confirmation de suppression -->
+    <div class="delete-popup" id="deletePopup">
+        <div class="delete-header">
+            <h3>Confirmer la suppression</h3>
+            <i class="fas fa-times delete-close" id="deleteClose"></i>
+        </div>
+        <div class="delete-content">
+            <div class="delete-icon-container">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h4>Supprimer cette matière ?</h4>
+            <p>Êtes-vous sûr de vouloir supprimer le cours <span class="course-name-highlight" id="courseToDelete"></span> ? Cette action est irréversible et vous perdrez l'accès à tous les contenus associés.</p>
+        </div>
+        <div class="delete-footer">
+            <button class="delete-popup-btn cancel-delete-btn" id="cancelDelete">Annuler</button>
+            <button class="delete-popup-btn confirm-delete-btn" id="confirmDelete">Supprimer</button>
+        </div>
+    </div>
+    
     <main class="main-content" id="mainContent">
        <div class="page-header">
             <h1>📊 Visualisation des cours</h1>
             <p>Vue d'ensemble de vos matières et cours suivis</p>
         </div>
         
-        <!-- Section Mes Devoirs avec bouton d'inscription -->
+        <!-- Section Mes Matières avec bouton d'inscription -->
         <div class="courses-section">
             <div class="flex justify-between items-center mb-4">
                 <div>
@@ -1179,8 +986,8 @@
                     S'inscrire au prépa
                 </button>
             </div>
-            <div class="row g-3">
-                <div class="col-md-6 col-lg-4">
+            <div class="row g-3" id="coursesContainer">
+                <div class="col-md-6 col-lg-4" data-course="Mathématiques">
                     <div class="course-card blue">
                         <div class="course-header">
                             <div>
@@ -1188,7 +995,7 @@
                                 <p class="course-teacher">M. Dubois</p>
                             </div>
                             <div class="course-icon blue">
-                                <i class="fas fa-book-open"></i>
+                                <i class="fas fa-calculator"></i>
                             </div>
                         </div>
                         <div class="course-info">
@@ -1200,17 +1007,19 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Lundi 14h-16h</span>
                             </div>
-                          
                         </div>
                         <div class="course-footer">
-                            <div class="course-average">
-                                Moyenne<strong>16.5/20</strong>
+                          
+                            <div class="course-actions">
+                              
+                                <button class="delete-btn" data-course-name="Mathématiques">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
-                            <a href="#" class="course-btn">Voir les détails</a>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6 col-lg-4">
+                <div class="col-md-6 col-lg-4" data-course="Français">
                     <div class="course-card purple">
                         <div class="course-header">
                             <div>
@@ -1218,7 +1027,7 @@
                                 <p class="course-teacher">Mme Martin</p>
                             </div>
                             <div class="course-icon purple">
-                                <i class="fas fa-book-open"></i>
+                                <i class="fas fa-book"></i>
                             </div>
                         </div>
                         <div class="course-info">
@@ -1230,18 +1039,19 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Mardi 10h-12h</span>
                             </div>
-                          
-                          
                         </div>
                         <div class="course-footer">
-                            <div class="course-average">
-                                Moyenne<strong>15.2/20</strong>
+                           
+                            <div class="course-actions">
+                               
+                                <button class="delete-btn" data-course-name="Français">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
-                            <a href="#" class="course-btn">Voir les détails</a>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6 col-lg-4">
+                <div class="col-md-6 col-lg-4" data-course="Anglais">
                     <div class="course-card green">
                         <div class="course-header">
                             <div>
@@ -1249,7 +1059,7 @@
                                 <p class="course-teacher">Mme Johnson</p>
                             </div>
                             <div class="course-icon green">
-                                <i class="fas fa-book-open"></i>
+                                <i class="fas fa-language"></i>
                             </div>
                         </div>
                         <div class="course-info">
@@ -1261,17 +1071,18 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Mercredi 14h-15h</span>
                             </div>
-                           
                         </div>
                         <div class="course-footer">
-                            <div class="course-average">
-                                Moyenne<strong>17/20</strong>
+                            
+                            <div class="course-actions">
+                                <button class="delete-btn" data-course-name="Anglais">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
-                            <a href="#" class="course-btn">Voir les détails</a>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6 col-lg-4">
+                <div class="col-md-6 col-lg-4" data-course="Histoire-Géographie">
                     <div class="course-card orange">
                         <div class="course-header">
                             <div>
@@ -1279,7 +1090,7 @@
                                 <p class="course-teacher">M. Lefebvre</p>
                             </div>
                             <div class="course-icon orange">
-                                <i class="fas fa-book-open"></i>
+                                <i class="fas fa-globe"></i>
                             </div>
                         </div>
                         <div class="course-info">
@@ -1291,17 +1102,19 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Jeudi 9h-11h</span>
                             </div>
-                          
                         </div>
                         <div class="course-footer">
-                            <div class="course-average">
-                                Moyenne<strong>14.8/20</strong>
+                           
+                            <div class="course-actions">
+                             
+                                <button class="delete-btn" data-course-name="Histoire-Géographie">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
-                            <a href="#" class="course-btn">Voir les détails</a>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6 col-lg-4">
+                <div class="col-md-6 col-lg-4" data-course="SVT">
                     <div class="course-card cyan">
                         <div class="course-header">
                             <div>
@@ -1309,7 +1122,7 @@
                                 <p class="course-teacher">Mme Rousseau</p>
                             </div>
                             <div class="course-icon cyan">
-                                <i class="fas fa-book-open"></i>
+                                <i class="fas fa-seedling"></i>
                             </div>
                         </div>
                         <div class="course-info">
@@ -1321,17 +1134,18 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Vendredi 14h-16h</span>
                             </div>
-                           
                         </div>
                         <div class="course-footer">
-                            <div class="course-average">
-                                Moyenne<strong>16.2/20</strong>
+                            
+                            <div class="course-actions">
+                                <button class="delete-btn" data-course-name="SVT">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
-                            <a href="#" class="course-btn">Voir les détails</a>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6 col-lg-4">
+                <div class="col-md-6 col-lg-4" data-course="Physique-Chimie">
                     <div class="course-card red">
                         <div class="course-header">
                             <div>
@@ -1339,7 +1153,7 @@
                                 <p class="course-teacher">M. Bernard</p>
                             </div>
                             <div class="course-icon red">
-                                <i class="fas fa-book-open"></i>
+                                <i class="fas fa-atom"></i>
                             </div>
                         </div>
                         <div class="course-info">
@@ -1351,101 +1165,35 @@
                                 <i class="fas fa-clock"></i>
                                 <span>Lundi 10h-12h</span>
                             </div>
-                          
                         </div>
                         <div class="course-footer">
-                            <div class="course-average">
-                                Moyenne<strong>15.5/20</strong>
+                          
+                            <div class="course-actions">
+                              
+                                <button class="delete-btn" data-course-name="Physique-Chimie">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
-                            <a href="#" class="course-btn">Voir les détails</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </main>
-    <footer class="footer" id="footer">
-        <div class="footer-content">
-            <div class="footer-section">
-                <h3>À Propos</h3>
-                <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-top: 10px;">
-                    EduPlatform est votre plateforme de cours de soutien pour élèves du second cycle.
-                    Tous niveaux, toutes filières, tous objectifs.
-                </p>
-                <div class="social-links">
-                    <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
-                </div>
-            </div>
-            <div class="footer-section">
-                <h3>Liens Utiles</h3>
-                <ul class="footer-links">
-                    <li><a href="#">Nos Matières</a></li>
-                    <li><a href="#">Planning des Cours</a></li>
-                    <li><a href="#">Nos Professeurs</a></li>
-                    <li><a href="#">Tarifs</a></li>
-                    <li><a href="#">FAQ</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h3>Support</h3>
-                <ul class="footer-links">
-                    <li><a href="#">Centre d'Aide</a></li>
-                    <li><a href="#">Nous Contacter</a></li>
-                    <li><a href="#">Modalités de Paiement</a></li>
-                    <li><a href="#">Remboursement</a></li>
-                    <li><a href="#">Politique de Confidentialité</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h3>Contact</h3>
-                <ul class="footer-links">
-                    <li><i class="fas fa-envelope" style="margin-right: 6px; color: var(--accent-color);"></i> contact@eduplatform.com</li>
-                    <li><i class="fas fa-phone" style="margin-right: 6px; color: var(--accent-color);"></i> +241 01 23 45 67</li>
-                    <li><i class="fas fa-map-marker-alt" style="margin-right: 6px; color: var(--accent-color);"></i> Libreville, Gabon</li>
-                </ul>
-                <div style="margin-top: 12px;">
-                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Méthodes de paiement acceptées :</p>
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #FF6B35;">
-                            <i class="fas fa-mobile-alt"></i>
-                        </div>
-                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #003087;">
-                            <i class="fab fa-cc-paypal"></i>
-                        </div>
-                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #1A1F71;">
-                            <i class="fab fa-cc-visa"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <div>© 2025 EduPlatform. Tous droits réservés.</div>
-            <div class="footer-bottom-links">
-                <a href="#">Mentions Légales</a>
-                <a href="#">Conditions d'Utilisation</a>
-                <a href="#">Politique de Cookies</a>
-            </div>
-        </div>
-    </footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/javascript/logout.js"></script>
     <script>
         // Theme Toggle
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');
         const body = document.body;
-        const sidebar = document.getElementById('sidebar');
-        const header = document.getElementById('header');
-        const mainContent = document.getElementById('mainContent');
-        const footer = document.getElementById('footer');
         const currentTheme = localStorage.getItem('theme') || 'light';
+        
         if (currentTheme === 'dark') {
             body.classList.add('dark-mode');
             themeIcon.className = 'fas fa-sun';
         }
+        
         themeToggle.addEventListener('click', () => {
             body.classList.toggle('dark-mode');
             if (body.classList.contains('dark-mode')) {
@@ -1456,32 +1204,41 @@
                 localStorage.setItem('theme', 'light');
             }
         });
+        
         // Hamburger Menu
         const hamburger = document.getElementById('hamburger');
+        const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('overlay');
+        
         hamburger.addEventListener('click', (e) => {
             e.stopPropagation();
             sidebar.classList.toggle('active');
             overlay.classList.toggle('active');
         });
+        
         overlay.addEventListener('click', () => {
             sidebar.classList.remove('active');
             overlay.classList.remove('active');
             notificationPopup.classList.remove('active');
             prepaPopup.classList.remove('active');
+            deletePopup.classList.remove('active');
         });
+        
         // Notification Popup
         const notificationBtn = document.getElementById('notificationBtn');
         const notificationPopup = document.getElementById('notificationPopup');
+        
         notificationBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             notificationPopup.classList.toggle('active');
         });
+        
         document.addEventListener('click', (e) => {
             if (!notificationPopup.contains(e.target) && !notificationBtn.contains(e.target)) {
                 notificationPopup.classList.remove('active');
             }
         });
+        
         // Inscription Prépa Popup
         const inscriptionPrepaBtn = document.getElementById('inscriptionPrepa');
         const prepaPopup = document.getElementById('prepaPopup');
@@ -1520,7 +1277,6 @@
                     selectedMatieres.push(matiere);
                 }
                 
-                // Activer/désactiver le bouton de soumission
                 prepaSubmit.disabled = selectedMatieres.length === 0;
             });
         });
@@ -1532,7 +1288,6 @@
                 prepaPopup.classList.remove('active');
                 overlay.classList.remove('active');
                 
-                // Réinitialiser la sélection
                 matiereItems.forEach(item => {
                     item.classList.remove('selected');
                 });
@@ -1548,7 +1303,69 @@
             });
             document.querySelector('.notification-badge').textContent = '0';
         });
+        
+        // Gestion de la suppression des cours
+        const deletePopup = document.getElementById('deletePopup');
+        const deleteClose = document.getElementById('deleteClose');
+        const cancelDeleteBtn = document.getElementById('cancelDelete');
+        const confirmDeleteBtn = document.getElementById('confirmDelete');
+        const courseToDeleteSpan = document.getElementById('courseToDelete');
+        let currentCourseToDelete = null;
+        
+        // Ajouter des écouteurs sur tous les boutons supprimer
+        const deleteButtons = document.querySelectorAll('.delete-btn');
+        
+        deleteButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const courseName = btn.getAttribute('data-course-name');
+                currentCourseToDelete = courseName;
+                courseToDeleteSpan.textContent = courseName;
+                deletePopup.classList.add('active');
+                overlay.classList.add('active');
+            });
+        });
+        
+        // Fermer le popup de suppression
+        deleteClose.addEventListener('click', () => {
+            deletePopup.classList.remove('active');
+            overlay.classList.remove('active');
+            currentCourseToDelete = null;
+        });
+        
+        cancelDeleteBtn.addEventListener('click', () => {
+            deletePopup.classList.remove('active');
+            overlay.classList.remove('active');
+            currentCourseToDelete = null;
+        });
+        
+        // Confirmer la suppression
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (currentCourseToDelete) {
+                // Trouver et supprimer la carte du cours
+                const courseCard = document.querySelector(`[data-course="${currentCourseToDelete}"]`);
+                if (courseCard) {
+                    courseCard.style.opacity = '0';
+                    courseCard.style.transform = 'scale(0.9)';
+                    courseCard.style.transition = 'all 0.3s ease';
+                    
+                    setTimeout(() => {
+                        courseCard.remove();
+                        
+                        // Mettre à jour le nombre de cours
+                        const remainingCourses = document.querySelectorAll('#coursesContainer > div').length;
+                        document.querySelector('.section-subtitle').textContent = `${remainingCourses} cours cette année`;
+                        
+                        // Afficher un message de succès
+                        alert(`Le cours "${currentCourseToDelete}" a été supprimé avec succès.`);
+                    }, 300);
+                }
+                
+                deletePopup.classList.remove('active');
+                overlay.classList.remove('active');
+                currentCourseToDelete = null;
+            }
+        });
     </script>
-    <script src="assets/javascript/logout.js"></script>
 </body>
 </html>

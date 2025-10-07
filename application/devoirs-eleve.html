@@ -8,7 +8,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="assets/css/style.css">
-      <link rel="icon" type="image/png" href="./application/assets/images/logo.png">
     <style>
         :root {
             --bg-primary: #f8f9fa;
@@ -160,27 +159,6 @@
                 display: none;
             }
         }
-        .search-bar {
-            width: 450px;
-            position: relative;
-        }
-        .search-bar input {
-            width: 100%;
-            padding: 12px 18px 12px 45px;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            font-size: 15px;
-        }
-        .search-bar i {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-secondary);
-            font-size: 16px;
-        }
         .header-right {
             display: flex;
             align-items: center;
@@ -298,24 +276,6 @@
             to {
                 opacity: 1;
                 transform: translateY(0);
-            }
-        }
-        @media (max-width: 768px) {
-            .notification-popup {
-                position: fixed;
-                top: 80px;
-                left: 50%;
-                transform: translateX(-50%);
-                right: auto;
-                width: 90%;
-                max-width: 380px;
-                max-height: 70vh;
-            }
-        }
-        @media (max-width: 576px) {
-            .notification-popup {
-                width: 95%;
-                max-height: 80vh;
             }
         }
         .notification-header {
@@ -495,239 +455,6 @@
         .trend-down {
             color: var(--danger-color);
         }
-        .chart-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: var(--card-shadow);
-        }
-        .chart-header {
-            margin-bottom: 20px;
-        }
-        .chart-header h3 {
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-        .chart-header p {
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .chart-canvas {
-            height: 240px;
-            position: relative;
-        }
-        .courses-section {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: var(--card-shadow);
-            margin-bottom: 25px;
-        }
-        .section-title {
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-        .section-subtitle {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin-bottom: 20px;
-        }
-        .course-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        .course-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-        }
-        .course-card.blue::before { background: #4F7CFF; }
-        .course-card.purple::before { background: #8b5cf6; }
-        .course-card.green::before { background: #10b981; }
-        .course-card.orange::before { background: #f59e0b; }
-        .course-card.cyan::before { background: #06b6d4; }
-        .course-card.red::before { background: #ef4444; }
-        .course-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-        }
-        .course-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: start;
-            margin-bottom: 16px;
-        }
-        .course-title {
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-        .course-teacher {
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .course-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            color: white;
-        }
-        .course-icon.blue { background: #4F7CFF; }
-        .course-icon.purple { background: #8b5cf6; }
-        .course-icon.green { background: #10b981; }
-        .course-icon.orange { background: #f59e0b; }
-        .course-icon.cyan { background: #06b6d4; }
-        .course-icon.red { background: #ef4444; }
-        .course-info {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-        .course-info-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-        .course-info-item i {
-            width: 18px;
-            font-size: 14px;
-        }
-        .course-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-top: 16px;
-            border-top: 1px solid var(--border-color);
-        }
-        .course-average {
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .course-average strong {
-            font-size: 20px;
-            color: var(--text-primary);
-            margin-left: 6px;
-        }
-        .course-btn {
-            padding: 8px 18px;
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-decoration: none;
-            color: var(--text-primary);
-        }
-        .course-btn:hover {
-            background: var(--accent-color);
-            color: white;
-            border-color: var(--accent-color);
-        }
-        .footer {
-            background: var(--bg-secondary);
-            border-top: 1px solid var(--border-color);
-            padding: 30px 20px 20px;
-            margin-top: auto;
-            transition: all 0.3s ease;
-            width: 100%;
-        }
-        @media (min-width: 992px) {
-            .footer {
-                margin-left: 280px;
-                width: calc(100% - 280px);
-            }
-        }
-        .footer-content {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 30px;
-            margin-bottom: 20px;
-        }
-        .footer-section h3 {
-            font-size: 16px;
-            font-weight: 700;
-            margin-bottom: 14px;
-        }
-        .footer-links {
-            list-style: none;
-            padding: 0;
-        }
-        .footer-links li {
-            margin-bottom: 10px;
-        }
-        .footer-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            font-size: 13px;
-            transition: color 0.2s ease;
-        }
-        .footer-links a:hover {
-            color: var(--accent-color);
-        }
-        .social-links {
-            display: flex;
-            gap: 10px;
-            margin-top: 12px;
-        }
-        .social-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: var(--bg-primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-primary);
-            transition: all 0.2s ease;
-            font-size: 15px;
-        }
-        .social-icon:hover {
-            background: var(--accent-color);
-            color: white;
-            transform: translateY(-2px);
-        }
-        .footer-bottom {
-            padding-top: 20px;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .footer-bottom-links {
-            display: flex;
-            gap: 16px;
-        }
-        .footer-bottom-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            transition: color 0.2s ease;
-        }
-        .footer-bottom-links a:hover {
-            color: var(--accent-color);
-        }
         .overlay {
             display: none;
             position: fixed;
@@ -741,7 +468,6 @@
         .overlay.active {
             display: block;
         }
-        /* Styles pour le popup de rendre un devoir */
         .rendre-devoir-popup {
             display: none;
             position: fixed;
@@ -882,7 +608,6 @@
             background: var(--accent-hover);
             border-color: var(--accent-hover);
         }
-        /* Styles pour les filtres de devoirs */
         .filter-tabs {
             display: flex;
             gap: 10px;
@@ -906,6 +631,12 @@
         .filter-tab:hover:not(.active) {
             background: var(--bg-primary);
         }
+        .filter-content {
+            display: none;
+        }
+        .filter-content.active {
+            display: block;
+        }
         .devoir-card {
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
@@ -918,7 +649,7 @@
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
-        .devoir-header {
+        .devoir-header-main {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
@@ -950,6 +681,100 @@
         .status-corrige {
             background: rgba(79, 124, 255, 0.1);
             color: #4F7CFF;
+        }
+        .devoir-description {
+            margin-bottom: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .devoir-attachments {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+        .attachment-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .attachment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .attachment-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        .attachment-item:hover {
+            background: var(--bg-primary);
+        }
+        .attachment-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+        .attachment-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        .attachment-icon.pdf {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+        .attachment-icon.image {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+        }
+        .attachment-icon.doc {
+            background: rgba(79, 124, 255, 0.1);
+            color: #4F7CFF;
+        }
+        .attachment-details {
+            flex: 1;
+        }
+        .attachment-name {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        .attachment-size {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .attachment-download {
+            padding: 6px 12px;
+            background: var(--accent-color);
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .attachment-download:hover {
+            background: var(--accent-hover);
         }
         .devoir-info {
             display: flex;
@@ -997,9 +822,6 @@
             .header {
                 padding: 0 15px;
             }
-            .search-bar {
-                display: none;
-            }
             .page-header h1 {
                 font-size: 22px;
             }
@@ -1021,19 +843,6 @@
             .devoir-actions {
                 flex-direction: column;
             }
-            .footer-content {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
-            .footer-bottom {
-                flex-direction: column;
-                gap: 12px;
-                text-align: center;
-            }
-            .footer-bottom-links {
-                flex-direction: column;
-                gap: 10px;
-            }
         }
         @media (max-width: 576px) {
             .main-content {
@@ -1044,6 +853,15 @@
             }
             .filter-tab {
                 text-align: center;
+            }
+            .attachment-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .attachment-download {
+                width: 100%;
+                justify-content: center;
             }
         }
     </style>
@@ -1061,11 +879,11 @@
             </div>
         </div>
        <nav>
-            <a href="tableau-de-bord-eleve.html" class="menu-item">
+            <a href="tableau-de-bord-prof.html" class="menu-item">
                    <i class="fas fa-chart-line"></i>
                 <span>Tableau de bord</span>
             </a>
-              <a href="cours-eleve.html" class="menu-item">
+              <a href="cours-prof.html" class="menu-item">
                  <i class="fas fa-book-open"></i>
                 <span>Mes matières</span>
             </a>
@@ -1073,7 +891,7 @@
                 <i class="fas fa-pencil"></i>
                 <span>Mes devoirs</span>
             </a>
-            <a href="emploi-du-temps-eleve.html" class="menu-item">
+            <a href="emploi-du-temps-prof.html" class="menu-item">
                 <i class="fas fa-credit-card"></i>
                 <span>Emploi du temps</span>
             </a>
@@ -1087,11 +905,9 @@
     <i class="fas fa-sign-out-alt"></i>
     <span>Déconnexion</span>
 </a>
-    </aside>
-    <header class="header" id="header">
+    </aside><header class="header" id="header">
         <div class="header-left">
             <i class="fas fa-bars hamburger" id="hamburger"></i>
-             <div class="current-datetime" id="currentDateTime"></div> 
         </div>
         <div class="header-right">
             <div class="theme-toggle" id="themeToggle">
@@ -1186,9 +1002,7 @@
                     <div class="upload-subtext">ou cliquez pour parcourir</div>
                     <input type="file" id="fileInput" class="d-none" multiple>
                 </div>
-                <div class="file-list" id="fileList">
-                    <!-- Les fichiers sélectionnés apparaîtront ici -->
-                </div>
+                <div class="file-list" id="fileList"></div>
             </div>
         </div>
         <div class="rendre-devoir-footer">
@@ -1278,206 +1092,272 @@
         <div class="filter-content active" id="devoirs-en-cours">
             <!-- Devoir 1 -->
             <div class="devoir-card">
-                <div class="devoir-header">
+                <div class="devoir-header-main">
                     <div>
                         <div class="devoir-title">Dissertation sur Voltaire</div>
                         <div class="devoir-matiere">Français - Devoir maison</div>
                     </div>
                     <div class="devoir-status status-en-cours">À rendre</div>
                 </div>
+                <div class="devoir-description">
+                    <p>Rédiger une dissertation sur l'œuvre de Voltaire en explorant son engagement philosophique et littéraire au siècle des Lumières.</p>
+                </div>
+                
+                <!-- Fichiers joints du professeur -->
+                <div class="devoir-attachments">
+                    <div class="attachment-title">
+                        <i class="fas fa-paperclip"></i>
+                        Fichiers joints
+                    </div>
+                    <div class="attachment-list">
+                        <div class="attachment-item">
+                            <div class="attachment-info">
+                                <div class="attachment-icon pdf">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="attachment-details">
+                                    <div class="attachment-name">Consignes_Dissertation_Voltaire.pdf</div>
+                                    <div class="attachment-size">1.2 MB</div>
+                                </div>
+                            </div>
+                            <button class="attachment-download" onclick="downloadFile('Consignes_Dissertation_Voltaire.pdf')">
+                                <i class="fas fa-download"></i>
+                                Télécharger
+                            </button>
+                        </div>
+                        <div class="attachment-item">
+                            <div class="attachment-info">
+                                <div class="attachment-icon doc">
+                                    <i class="fas fa-file-word"></i>
+                                </div>
+                                <div class="attachment-details">
+                                    <div class="attachment-name">Plan_Dissertation.docx</div>
+                                    <div class="attachment-size">850 KB</div>
+                                </div>
+                            </div>
+                            <button class="attachment-download" onclick="downloadFile('Plan_Dissertation.docx')">
+                                <i class="fas fa-download"></i>
+                                Télécharger
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
                 <div class="devoir-info">
                     <div class="devoir-info-item">
-                        <i class="fas fa-calendar-day text-orange-500"></i>
+                        <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
                         <span>À rendre le 15/02/2024</span>
                     </div>
                     <div class="devoir-info-item">
-                        <i class="fas fa-file-alt text-blue-500"></i>
-                        <span>Document à rendre</span>
+                        <i class="fas fa-clock" style="color: #06b6d4;"></i>
+                        <span>Il reste 5 jours</span>
                     </div>
                 </div>
-                <p class="mb-3">Rédiger une dissertation sur l'œuvre de Voltaire</p>
                 <div class="devoir-actions">
-                    <button class="devoir-action-btn action-rendre" data-devoir="Dissertation sur Voltaire">Rendre le devoir</button>
-                    <button class="devoir-action-btn action-voir">Voir les détails</button>
+                    <button class="devoir-action-btn action-rendre" data-devoir="Dissertation sur Voltaire">
+                        <i class="fas fa-upload"></i> Rendre le devoir
+                    </button>
+                    <button class="devoir-action-btn action-voir">
+                        <i class="fas fa-eye"></i> Voir les détails
+                    </button>
                 </div>
             </div>
             
             <!-- Devoir 2 -->
             <div class="devoir-card">
-                <div class="devoir-header">
+                <div class="devoir-header-main">
                     <div>
                         <div class="devoir-title">Exercices équations</div>
                         <div class="devoir-matiere">Mathématiques - Exercice</div>
                     </div>
                     <div class="devoir-status status-en-cours">À rendre</div>
                 </div>
+                <div class="devoir-description">
+                    <p>Résoudre les exercices 1 à 10 page 45 du manuel. Montrer toutes les étapes de calcul.</p>
+                </div>
+                
+                <!-- Fichiers joints -->
+                <div class="devoir-attachments">
+                    <div class="attachment-title">
+                        <i class="fas fa-paperclip"></i>
+                        Fichiers joints
+                    </div>
+                    <div class="attachment-list">
+                        <div class="attachment-item">
+                            <div class="attachment-info">
+                                <div class="attachment-icon image">
+                                    <i class="fas fa-file-image"></i>
+                                </div>
+                                <div class="attachment-details">
+                                    <div class="attachment-name">Exercices_Page45.jpg</div>
+                                    <div class="attachment-size">2.4 MB</div>
+                                </div>
+                            </div>
+                            <button class="attachment-download" onclick="downloadFile('Exercices_Page45.jpg')">
+                                <i class="fas fa-download"></i>
+                                Télécharger
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
                 <div class="devoir-info">
                     <div class="devoir-info-item">
-                        <i class="fas fa-calendar-day text-orange-500"></i>
+                        <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
                         <span>À rendre le 16/02/2024</span>
                     </div>
                     <div class="devoir-info-item">
-                        <i class="fas fa-file-alt text-blue-500"></i>
-                        <span>Document à rendre</span>
+                        <i class="fas fa-clock" style="color: #06b6d4;"></i>
+                        <span>Il reste 6 jours</span>
                     </div>
                 </div>
-                <p class="mb-3">Résoudre les exercices 1 à 10 page 45</p>
                 <div class="devoir-actions">
-                    <button class="devoir-action-btn action-rendre" data-devoir="Exercices équations">Rendre le devoir</button>
-                    <button class="devoir-action-btn action-voir">Voir les détails</button>
+                    <button class="devoir-action-btn action-rendre" data-devoir="Exercices équations">
+                        <i class="fas fa-upload"></i> Rendre le devoir
+                    </button>
+                    <button class="devoir-action-btn action-voir">
+                        <i class="fas fa-eye"></i> Voir les détails
+                    </button>
                 </div>
             </div>
             
             <!-- Devoir 3 -->
             <div class="devoir-card">
-                <div class="devoir-header">
+                <div class="devoir-header-main">
                     <div>
                         <div class="devoir-title">Analyse de texte</div>
                         <div class="devoir-matiere">Français - Analyse</div>
                     </div>
                     <div class="devoir-status status-en-cours">À rendre</div>
                 </div>
+                <div class="devoir-description">
+                    <p>Analyser le texte de Victor Hugo "Les Misérables" en vous concentrant sur les thèmes sociaux et la critique de la société.</p>
+                </div>
+                
+                <!-- Fichiers joints -->
+                <div class="devoir-attachments">
+                    <div class="attachment-title">
+                        <i class="fas fa-paperclip"></i>
+                        Fichiers joints
+                    </div>
+                    <div class="attachment-list">
+                        <div class="attachment-item">
+                            <div class="attachment-info">
+                                <div class="attachment-icon pdf">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="attachment-details">
+                                    <div class="attachment-name">Extrait_LesMiserables.pdf</div>
+                                    <div class="attachment-size">980 KB</div>
+                                </div>
+                            </div>
+                            <button class="attachment-download" onclick="downloadFile('Extrait_LesMiserables.pdf')">
+                                <i class="fas fa-download"></i>
+                                Télécharger
+                            </button>
+                        </div>
+                        <div class="attachment-item">
+                            <div class="attachment-info">
+                                <div class="attachment-icon doc">
+                                    <i class="fas fa-file-word"></i>
+                                </div>
+                                <div class="attachment-details">
+                                    <div class="attachment-name">Guide_Analyse.docx</div>
+                                    <div class="attachment-size">650 KB</div>
+                                </div>
+                            </div>
+                            <button class="attachment-download" onclick="downloadFile('Guide_Analyse.docx')">
+                                <i class="fas fa-download"></i>
+                                Télécharger
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
                 <div class="devoir-info">
                     <div class="devoir-info-item">
-                        <i class="fas fa-calendar-day text-orange-500"></i>
+                        <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
                         <span>À rendre le 18/02/2024</span>
                     </div>
                     <div class="devoir-info-item">
-                        <i class="fas fa-file-alt text-blue-500"></i>
-                        <span>Document à rendre</span>
+                        <i class="fas fa-clock" style="color: #06b6d4;"></i>
+                        <span>Il reste 8 jours</span>
                     </div>
                 </div>
-                <p class="mb-3">Analyser le texte de Victor Hugo "Les Misérables"</p>
                 <div class="devoir-actions">
-                    <button class="devoir-action-btn action-rendre" data-devoir="Analyse de texte">Rendre le devoir</button>
-                    <button class="devoir-action-btn action-voir">Voir les détails</button>
+                    <button class="devoir-action-btn action-rendre" data-devoir="Analyse de texte">
+                        <i class="fas fa-upload"></i> Rendre le devoir
+                    </button>
+                    <button class="devoir-action-btn action-voir">
+                        <i class="fas fa-eye"></i> Voir les détails
+                    </button>
                 </div>
             </div>
         </div>
         
         <!-- Section Devoirs rendus -->
         <div class="filter-content" id="devoirs-rendus">
-            <!-- Devoir rendu -->
             <div class="devoir-card">
-                <div class="devoir-header">
+                <div class="devoir-header-main">
                     <div>
                         <div class="devoir-title">Problèmes de physique</div>
                         <div class="devoir-matiere">Physique - Problèmes</div>
                     </div>
                     <div class="devoir-status status-rendu">Rendu</div>
                 </div>
+                <div class="devoir-description">
+                    <p>Résoudre les problèmes de mécanique page 78-80</p>
+                </div>
                 <div class="devoir-info">
                     <div class="devoir-info-item">
-                        <i class="fas fa-calendar-check text-green-500"></i>
+                        <i class="fas fa-calendar-check" style="color: #10b981;"></i>
                         <span>Rendu le 10/02/2024</span>
                     </div>
                     <div class="devoir-info-item">
-                        <i class="fas fa-hourglass-half text-orange-500"></i>
+                        <i class="fas fa-hourglass-half" style="color: #f59e0b;"></i>
                         <span>En attente de correction</span>
                     </div>
                 </div>
-                <p class="mb-3">Résoudre les problèmes de mécanique page 78-80</p>
                 <div class="devoir-actions">
-                    <button class="devoir-action-btn action-voir">Voir les détails</button>
+                    <button class="devoir-action-btn action-voir">
+                        <i class="fas fa-eye"></i> Voir les détails
+                    </button>
                 </div>
             </div>
         </div>
         
         <!-- Section Devoirs corrigés -->
         <div class="filter-content" id="devoirs-corriges">
-            <!-- Devoir corrigé -->
             <div class="devoir-card">
-                <div class="devoir-header">
+                <div class="devoir-header-main">
                     <div>
                         <div class="devoir-title">Commentaire de texte</div>
                         <div class="devoir-matiere">Français - Commentaire</div>
                     </div>
                     <div class="devoir-status status-corrige">Corrigé</div>
                 </div>
+                <div class="devoir-description">
+                    <p>Commentaire sur un extrait de "Madame Bovary"</p>
+                </div>
                 <div class="devoir-info">
                     <div class="devoir-info-item">
-                        <i class="fas fa-calendar-check text-green-500"></i>
+                        <i class="fas fa-calendar-check" style="color: #10b981;"></i>
                         <span>Corrigé le 08/02/2024</span>
                     </div>
                     <div class="devoir-info-item">
-                        <i class="fas fa-star text-yellow-500"></i>
+                        <i class="fas fa-star" style="color: #f59e0b;"></i>
                         <span>Note: 16/20</span>
                     </div>
                 </div>
-                <p class="mb-3">Commentaire sur un extrait de "Madame Bovary"</p>
                 <div class="devoir-actions">
-                    <button class="devoir-action-btn action-voir">Voir la correction</button>
+                    <button class="devoir-action-btn action-voir">
+                        <i class="fas fa-eye"></i> Voir la correction
+                    </button>
                 </div>
             </div>
         </div>
     </main>
-    <footer class="footer" id="footer">
-        <div class="footer-content">
-            <div class="footer-section">
-                <h3>À Propos</h3>
-                <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-top: 10px;">
-                    EduPlatform est votre plateforme de cours de soutien pour élèves du second cycle.
-                    Tous niveaux, toutes filières, tous objectifs.
-                </p>
-                <div class="social-links">
-                    <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
-                </div>
-            </div>
-            <div class="footer-section">
-                <h3>Liens Utiles</h3>
-                <ul class="footer-links">
-                    <li><a href="#">Nos Matières</a></li>
-                    <li><a href="#">Planning des Cours</a></li>
-                    <li><a href="#">Nos Professeurs</a></li>
-                    <li><a href="#">Tarifs</a></li>
-                    <li><a href="#">FAQ</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h3>Support</h3>
-                <ul class="footer-links">
-                    <li><a href="#">Centre d'Aide</a></li>
-                    <li><a href="#">Nous Contacter</a></li>
-                    <li><a href="#">Modalités de Paiement</a></li>
-                    <li><a href="#">Remboursement</a></li>
-                    <li><a href="#">Politique de Confidentialité</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h3>Contact</h3>
-                <ul class="footer-links">
-                    <li><i class="fas fa-envelope" style="margin-right: 6px; color: var(--accent-color);"></i> contact@eduplatform.com</li>
-                    <li><i class="fas fa-phone" style="margin-right: 6px; color: var(--accent-color);"></i> +241 01 23 45 67</li>
-                    <li><i class="fas fa-map-marker-alt" style="margin-right: 6px; color: var(--accent-color);"></i> Libreville, Gabon</li>
-                </ul>
-                <div style="margin-top: 12px;">
-                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Méthodes de paiement acceptées :</p>
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #FF6B35;">
-                            <i class="fas fa-mobile-alt"></i>
-                        </div>
-                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #003087;">
-                            <i class="fab fa-cc-paypal"></i>
-                        </div>
-                        <div style="width: 40px; height: 26px; background: var(--bg-primary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #1A1F71;">
-                            <i class="fab fa-cc-visa"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <div>© 2025 EduPlatform. Tous droits réservés.</div>
-            <div class="footer-bottom-links">
-                <a href="#">Mentions Légales</a>
-                <a href="#">Conditions d'Utilisation</a>
-                <a href="#">Politique de Cookies</a>
-            </div>
-        </div>
-    </footer>
+    
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Gestion du menu hamburger
@@ -1536,18 +1416,19 @@
         
         filterTabs.forEach(tab => {
             tab.addEventListener('click', () => {
-                // Retirer la classe active de tous les onglets et contenus
                 filterTabs.forEach(t => t.classList.remove('active'));
                 filterContents.forEach(c => c.classList.remove('active'));
-                
-                // Ajouter la classe active à l'onglet cliqué
                 tab.classList.add('active');
-                
-                // Afficher le contenu correspondant
                 const filterId = tab.getAttribute('data-filter');
                 document.getElementById(`devoirs-${filterId}`).classList.add('active');
             });
         });
+        
+        // Fonction de téléchargement simulée
+        function downloadFile(filename) {
+            alert(`Téléchargement de ${filename} en cours...`);
+            // En production, vous ajouteriez ici la logique réelle de téléchargement
+        }
         
         // Gestion du popup pour rendre un devoir
         const rendreDevoirPopup = document.getElementById('rendreDevoirPopup');
@@ -1561,7 +1442,7 @@
         
         let selectedFiles = [];
         
-        // Ouvrir le popup quand on clique sur "Rendre le devoir"
+        // Ouvrir le popup
         document.querySelectorAll('.action-rendre').forEach(button => {
             button.addEventListener('click', function() {
                 const devoirName = this.getAttribute('data-devoir');
@@ -1584,12 +1465,11 @@
             resetFileUpload();
         });
         
-        // Gestion du téléversement de fichiers
+        // Gestion du téléversement
         uploadZone.addEventListener('click', () => {
             fileInput.click();
         });
         
-        // Glisser-déposer
         uploadZone.addEventListener('dragover', (e) => {
             e.preventDefault();
             uploadZone.classList.add('dragover');
@@ -1602,14 +1482,12 @@
         uploadZone.addEventListener('drop', (e) => {
             e.preventDefault();
             uploadZone.classList.remove('dragover');
-            
             const files = e.dataTransfer.files;
             if (files.length > 0) {
                 handleFileSelection(files);
             }
         });
         
-        // Sélection de fichiers
         fileInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
                 handleFileSelection(e.target.files);
@@ -1619,14 +1497,10 @@
         function handleFileSelection(files) {
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
-                
-                // Vérification de la taille (10MB max)
                 if (file.size > 10 * 1024 * 1024) {
                     alert(`Le fichier "${file.name}" est trop volumineux. Taille maximale : 10MB`);
                     continue;
                 }
-                
-                // Vérification du type de fichier
                 const allowedTypes = [
                     'application/pdf',
                     'application/msword',
@@ -1635,12 +1509,10 @@
                     'image/jpg',
                     'image/png'
                 ];
-                
                 if (!allowedTypes.includes(file.type)) {
                     alert(`Type de fichier non autorisé pour "${file.name}". Formats acceptés : PDF, DOC, DOCX, JPG, PNG`);
                     continue;
                 }
-                
                 selectedFiles.push(file);
                 updateFileList();
             }
@@ -1648,28 +1520,21 @@
         
         function updateFileList() {
             fileList.innerHTML = '';
-            
             selectedFiles.forEach((file, index) => {
                 const fileItem = document.createElement('div');
                 fileItem.className = 'file-item';
-                
                 const fileInfo = document.createElement('div');
                 fileInfo.className = 'file-info';
-                
                 const fileIcon = document.createElement('div');
                 fileIcon.className = 'file-icon';
-                
                 let iconClass = 'fas fa-file-alt';
                 if (file.type.includes('pdf')) iconClass = 'fas fa-file-pdf';
                 else if (file.type.includes('word') || file.type.includes('document')) iconClass = 'fas fa-file-word';
                 else if (file.type.includes('image')) iconClass = 'fas fa-file-image';
-                
                 fileIcon.innerHTML = `<i class="${iconClass}"></i>`;
-                
                 const fileName = document.createElement('div');
                 fileName.className = 'file-name';
                 fileName.textContent = file.name;
-                
                 const fileRemove = document.createElement('div');
                 fileRemove.className = 'file-remove';
                 fileRemove.innerHTML = '<i class="fas fa-times"></i>';
@@ -1677,14 +1542,12 @@
                     selectedFiles.splice(index, 1);
                     updateFileList();
                 });
-                
                 fileInfo.appendChild(fileIcon);
                 fileInfo.appendChild(fileName);
                 fileItem.appendChild(fileInfo);
                 fileItem.appendChild(fileRemove);
                 fileList.appendChild(fileItem);
             });
-            
             if (selectedFiles.length > 0) {
                 fileList.style.display = 'block';
             } else {
@@ -1699,19 +1562,17 @@
             document.getElementById('commentaireDevoir').value = '';
         }
         
-        // Soumission du devoir
+        // Soumission
         rendreDevoirSubmit.addEventListener('click', () => {
             if (selectedFiles.length === 0) {
                 alert('Veuillez sélectionner au moins un fichier à soumettre.');
                 return;
             }
-            
             alert('Devoir soumis avec succès !');
             rendreDevoirPopup.classList.remove('active');
             overlay.classList.remove('active');
             resetFileUpload();
         });
-        
         // Mark notifications as read
         document.querySelector('.mark-read-btn').addEventListener('click', () => {
             document.querySelectorAll('.notification-item.unread').forEach(item => {
@@ -1720,6 +1581,5 @@
             document.querySelector('.notification-badge').textContent = '0';
         });
     </script>
-    <script src="assets/javascript/logout.js"></script>
 </body>
 </html>
