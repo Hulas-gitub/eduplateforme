@@ -7,7 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/register.css">
+    <link rel="stylesheet" href="assets/css/register.css">
     <link rel="icon" type="image/png" href="assets/images/logo.png">
 </head>
 <body>
@@ -84,95 +84,97 @@
                     <form id="registerForm">
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label for="nom" class="form-label">Nom *</label>
-                                <input type="text" class="form-control" id="nom" placeholder="Dupont" required>
+                                <label for="nom_eleve" class="form-label">Nom *</label>
+                                <input type="text" class="form-control" id="nom_eleve" name="nom_eleve" placeholder="Dupont" required>
                             </div>
                             
                             <div class="col-md-6 mb-3">
-                                <label for="prenom" class="form-label">Prénom *</label>
-                                <input type="text" class="form-control" id="prenom" placeholder="Jean" required>
+                                <label for="prenom_eleve" class="form-label">Prénom *</label>
+                                <input type="text" class="form-control" id="prenom_eleve" name="prenom_eleve" placeholder="Jean" required>
                             </div>
                         </div>
                         
                         <div class="mb-3">
-                            <label for="email" class="form-label">Email *</label>
-                            <input type="email" class="form-control" id="email" placeholder="jean.dupont@email.fr" required>
+                            <label for="email_eleve" class="form-label">Email *</label>
+                            <input type="email" class="form-control" id="email_eleve" name="email_eleve" placeholder="jean.dupont@email.fr" required>
                         </div>
                         
                         <div class="mb-3">
                             <label for="telephone" class="form-label">Téléphone *</label>
-                            <input type="tel" class="form-control" id="telephone" placeholder="06 12 34 56 78" required>
+                            <input type="tel" class="form-control" id="telephone" name="telephone" placeholder="06 12 34 56 78" required>
                         </div>
                         
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label for="dateNaissance" class="form-label">Date de naissance *</label>
-                                <input type="date" class="form-control" id="dateNaissance" required>
+                                <label for="date_naissance" class="form-label">Date de naissance *</label>
+                                <input type="date" class="form-control" id="date_naissance" name="date_naissance" required>
                             </div>
+                            
                             <div class="col-md-6 mb-3">
-    <label for="niveau" class="form-label">Niveau d'étude *</label>
-    <select class="form-select" id="niveau" required>
-        <option value="">Sélectionner</option>
-        <option value="2nde S">2nde S</option>
-        <option value="2nde LE">2nde LE</option>
-        <option value="2nde STT">2nde STT</option>
-        <option value="2nde STI">2nde STI</option>
-        <option value="1ère S">1ère S</option>
-        <option value="1ère F1">1ère F1</option>
-        <option value="1ère F2">1ère F2</option>
-        <option value="1ère F4">1ère F4</option>
-        <option value="1ère E">1ère E</option>
-        <option value="1ère F1D">1ère F1D</option>
-        <option value="1ère A1">1ère A1</option>
-        <option value="1ère B">1ère B</option>
-        <option value="1ère A2">1ère A2</option>
-        <option value="Tle ACA">Tle ACA</option>
-        <option value="Tle ACC">Tle ACC</option>
-        <option value="Tle CG">Tle CG</option>
-        <option value="Tle E">Tle E</option>
-        <option value="Tle D">Tle D</option>
-        <option value="Tle C">Tle C</option>
-        <option value="Tle A1">Tle A1</option>
-        <option value="Tle A2">Tle A2</option>
-        <option value="Tle B">Tle B</option>
-        <option value="Tle F1">Tle F1</option>
-        <option value="Tle F2">Tle F2</option>
-        <option value="Tle F3">Tle F3</option>
-        <option value="Tle F4">Tle F4</option>
-        <option value="Tle MI">Tle MI</option>
-    </select>
-</div>
-                          <div class="col-md-6 mb-3">
-    <label class="form-label d-block">Sexe *</label>
-    <div class="d-flex gap-4 mt-2">
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="sexe" id="sexeM" value="M" required>
-            <label class="form-check-label" for="sexeM">
-                Masculin
-            </label>
-        </div>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="sexe" id="sexeF" value="F" required>
-            <label class="form-check-label" for="sexeF">
-                Féminin
-            </label>
-        </div>
-    </div>
-</div>
+                                <label for="niveau_etude" class="form-label">Niveau d'étude *</label>
+                                <select class="form-select" id="niveau_etude" name="niveau_etude" required>
+                                    <option value="">Sélectionner</option>
+                                    <option value="2nde S">2nde S</option>
+                                    <option value="2nde LE">2nde LE</option>
+                                    <option value="2nde STT">2nde STT</option>
+                                    <option value="2nde STI">2nde STI</option>
+                                    <option value="1ère S">1ère S</option>
+                                    <option value="1ère F1">1ère F1</option>
+                                    <option value="1ère F2">1ère F2</option>
+                                    <option value="1ère F4">1ère F4</option>
+                                    <option value="1ère E">1ère E</option>
+                                    <option value="1ère F1D">1ère F1D</option>
+                                    <option value="1ère A1">1ère A1</option>
+                                    <option value="1ère B">1ère B</option>
+                                    <option value="1ère A2">1ère A2</option>
+                                    <option value="Tle ACA">Tle ACA</option>
+                                    <option value="Tle ACC">Tle ACC</option>
+                                    <option value="Tle CG">Tle CG</option>
+                                    <option value="Tle E">Tle E</option>
+                                    <option value="Tle D">Tle D</option>
+                                    <option value="Tle C">Tle C</option>
+                                    <option value="Tle A1">Tle A1</option>
+                                    <option value="Tle A2">Tle A2</option>
+                                    <option value="Tle B">Tle B</option>
+                                    <option value="Tle F1">Tle F1</option>
+                                    <option value="Tle F2">Tle F2</option>
+                                    <option value="Tle F3">Tle F3</option>
+                                    <option value="Tle F4">Tle F4</option>
+                                    <option value="Tle MI">Tle MI</option>
+                                </select>
+                            </div>
                         </div>
                         
                         <div class="mb-3">
-                            <label for="password" class="form-label">Mot de passe *</label>
+                            <label class="form-label d-block">Sexe *</label>
+                            <div class="d-flex gap-4 mt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="sexe" id="sexeM" value="M" required>
+                                    <label class="form-check-label" for="sexeM">
+                                        Masculin
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="sexe" id="sexeF" value="F" required>
+                                    <label class="form-check-label" for="sexeF">
+                                        Féminin
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="mot_de_passe" class="form-label">Mot de passe *</label>
                             <div class="position-relative">
-                                <input type="password" class="form-control" id="password" placeholder="••••••••" required>
+                                <input type="password" class="form-control" id="mot_de_passe" name="mot_de_passe" placeholder="••••••••" required>
                                 <i class="fas fa-eye password-toggle" id="togglePassword"></i>
                             </div>
                         </div>
                         
                         <div class="mb-4">
-                            <label for="confirmPassword" class="form-label">Confirmer le mot de passe *</label>
+                            <label for="confirm_password" class="form-label">Confirmer le mot de passe *</label>
                             <div class="position-relative">
-                                <input type="password" class="form-control" id="confirmPassword" placeholder="••••••••" required>
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="••••••••" required>
                                 <i class="fas fa-eye password-toggle" id="toggleConfirmPassword"></i>
                             </div>
                         </div>
@@ -188,6 +190,7 @@
             </div>
         </div>
     </div>
-     <script src="../assets/javascript/register.js"></script>
+    <script src="assets/javascript/register.js"></script>
+ 
 </body>
 </html>
