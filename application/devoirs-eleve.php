@@ -2,6 +2,410 @@
 require_once './config/cheksession.php';
 
 checkUserType('eleve');
+
+// Gérer les requêtes AJAX
+if (isset($_GET['action']) || $_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json');
+    
+    // ACTION: Charger les devoirs de l'élève
+    if (isset($_GET['action']) && $_GET['action'] === 'charger_devoirs') {
+        try {
+            $id_eleve = $_SESSION['user_id'];
+            
+            // Récupérer le niveau de l'élève
+            $query_niveau = "SELECT niveau_etude FROM eleve WHERE id_eleve = ?";
+            $stmt_niveau = $pdo->prepare($query_niveau);
+            $stmt_niveau->execute([$id_eleve]);
+            $eleve = $stmt_niveau->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$eleve) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Élève introuvable'
+                ]);
+                exit;
+            }
+            
+            $niveau_etude = $eleve['niveau_etude'];
+            
+            // Récupérer les devoirs avec leur statut de rendu
+            $query = "SELECT 
+                        d.id_devoir,
+                        d.titre_devoir,
+                        d.description_devoir,
+                        d.enonce_devoir,
+                        d.fichier_enonce,
+                        d.date_creation,
+                        d.date_limite,
+                        d.note_max,
+                        d.type_devoir,
+                        m.nom_matiere,
+                        m.id_matiere,
+                        CONCAT(p.prenom, ' ', p.nom) as professeur,
+                        dr.id_devoir_rendre,
+                        dr.date_rendu,
+                        dr.note_obtenue,
+                        dr.statut as statut_rendu,
+                        dr.commentaire_professeur,
+                        dr.fichier_rendu,
+                        CASE 
+                            WHEN dr.id_devoir_rendre IS NULL THEN 'en_cours'
+                            WHEN dr.statut = 'noté' THEN 'corrige'
+                            WHEN dr.statut IN ('rendu', 'en_attente', 'en_retard') THEN 'rendu'
+                            ELSE 'en_cours'
+                        END as statut_global
+                      FROM devoir d
+                      INNER JOIN matiere m ON d.id_matiere = m.id_matiere
+                      INNER JOIN professeur p ON d.id_professeur = p.id_professeur
+                      INNER JOIN inscription i ON i.id_matiere = m.id_matiere 
+                          AND i.id_eleve = ? 
+                          AND i.statut_inscription != 'annulée'
+                      LEFT JOIN devoirs_rendre dr ON dr.id_devoir = d.id_devoir 
+                          AND dr.id_eleve = ?
+                      WHERE d.niveau_etude = ?
+                        AND d.statut = 'publié'
+                      ORDER BY 
+                        CASE 
+                            WHEN dr.id_devoir_rendre IS NULL THEN 1
+                            WHEN dr.statut IN ('rendu', 'en_attente', 'en_retard') THEN 2
+                            WHEN dr.statut = 'noté' THEN 3
+                            ELSE 4
+                        END,
+                        d.date_limite ASC";
+            
+            $stmt = $pdo->prepare($query);
+            $stmt->execute([$id_eleve, $id_eleve, $niveau_etude]);
+            $devoirs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            $devoirs_formates = [];
+            foreach ($devoirs as $devoir) {
+                // Calculer les jours restants
+                $date_limite = new DateTime($devoir['date_limite']);
+                $date_actuelle = new DateTime();
+                $jours_restants = $date_actuelle->diff($date_limite)->days;
+                $est_en_retard = $date_actuelle > $date_limite;
+                
+                $devoirs_formates[] = [
+                    'id_devoir' => $devoir['id_devoir'],
+                    'titre_devoir' => $devoir['titre_devoir'],
+                    'description_devoir' => $devoir['description_devoir'],
+                    'enonce_devoir' => $devoir['enonce_devoir'],
+                    'fichier_enonce' => $devoir['fichier_enonce'],
+                    'fichier_rendu' => $devoir['fichier_rendu'],
+                    'date_limite' => date('d/m/Y', strtotime($devoir['date_limite'])),
+                    'date_limite_raw' => $devoir['date_limite'],
+                    'jours_restants' => $est_en_retard ? 0 : $jours_restants,
+                    'est_en_retard' => $est_en_retard,
+                    'note_max' => $devoir['note_max'],
+                    'type_devoir' => $devoir['type_devoir'],
+                    'nom_matiere' => $devoir['nom_matiere'],
+                    'id_matiere' => $devoir['id_matiere'],
+                    'professeur' => $devoir['professeur'],
+                    'statut_global' => $devoir['statut_global'],
+                    'id_devoir_rendre' => $devoir['id_devoir_rendre'],
+                    'date_rendu' => $devoir['date_rendu'] ? date('d/m/Y', strtotime($devoir['date_rendu'])) : null,
+                    'date_rendu_raw' => $devoir['date_rendu'],
+                    'note_obtenue' => $devoir['note_obtenue'],
+                    'statut_rendu' => $devoir['statut_rendu'],
+                    'commentaire_professeur' => $devoir['commentaire_professeur'],
+                    'type_devoir_text' => match($devoir['type_devoir']) {
+                        'contrôle' => 'Contrôle',
+                        'devoir_maison' => 'Devoir maison',
+                        'exercice' => 'Exercice',
+                        'projet' => 'Projet',
+                        default => 'Devoir'
+                    }
+                ];
+            }
+            
+            // Compter les devoirs par statut
+            $stats = [
+                'en_cours' => 0,
+                'rendus' => 0,
+                'corriges' => 0,
+                'moyenne' => 0
+            ];
+            
+            $total_notes = 0;
+            $nb_notes = 0;
+            
+            foreach ($devoirs_formates as $devoir) {
+                if ($devoir['statut_global'] === 'en_cours') {
+                    $stats['en_cours']++;
+                } elseif ($devoir['statut_global'] === 'rendu') {
+                    $stats['rendus']++;
+                } elseif ($devoir['statut_global'] === 'corrige') {
+                    $stats['corriges']++;
+                    if ($devoir['note_obtenue']) {
+                        $total_notes += $devoir['note_obtenue'];
+                        $nb_notes++;
+                    }
+                }
+            }
+            
+            if ($nb_notes > 0) {
+                $stats['moyenne'] = round($total_notes / $nb_notes, 2);
+            }
+            
+            echo json_encode([
+                'success' => true,
+                'devoirs' => $devoirs_formates,
+                'stats' => $stats
+            ]);
+            exit;
+            
+        } catch (PDOException $e) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des devoirs',
+                'error' => $e->getMessage()
+            ]);
+            exit;
+        }
+    }
+    
+    // ACTION: Soumettre un devoir
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'soumettre_devoir') {
+        try {
+            $id_eleve = $_SESSION['user_id'];
+            $id_devoir = $_POST['id_devoir'] ?? null;
+            $commentaire = $_POST['commentaire'] ?? '';
+            $est_modification = isset($_POST['est_modification']) && $_POST['est_modification'] === '1';
+            $id_devoir_rendre = $_POST['id_devoir_rendre'] ?? null;
+            
+            error_log("=== SOUMISSION DEVOIR ===");
+            error_log("ID Eleve: " . $id_eleve);
+            error_log("ID Devoir: " . $id_devoir);
+            error_log("Est modification: " . ($est_modification ? 'OUI' : 'NON'));
+            error_log("ID Devoir Rendre: " . $id_devoir_rendre);
+            
+            if (!$id_devoir) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'ID du devoir manquant'
+                ]);
+                exit;
+            }
+            
+            // Récupérer les informations du devoir
+            $query_devoir = "SELECT d.*, e.niveau_etude 
+                            FROM devoir d, eleve e
+                            WHERE d.id_devoir = ? AND e.id_eleve = ?";
+            $stmt_devoir = $pdo->prepare($query_devoir);
+            $stmt_devoir->execute([$id_devoir, $id_eleve]);
+            $devoir = $stmt_devoir->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$devoir) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Devoir introuvable'
+                ]);
+                exit;
+            }
+            
+            // Gérer l'upload du fichier
+            $fichier_rendu = null;
+            if (isset($_FILES['fichier']) && $_FILES['fichier']['error'] === UPLOAD_ERR_OK) {
+                $upload_dir = 'uploads/devoirs_rendus/';
+                if (!is_dir($upload_dir)) {
+                    mkdir($upload_dir, 0777, true);
+                }
+                
+                $file_extension = pathinfo($_FILES['fichier']['name'], PATHINFO_EXTENSION);
+                $allowed_extensions = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+                
+                if (!in_array(strtolower($file_extension), $allowed_extensions)) {
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Type de fichier non autorisé'
+                    ]);
+                    exit;
+                }
+                
+                if ($_FILES['fichier']['size'] > 10 * 1024 * 1024) {
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Fichier trop volumineux. Taille maximale : 10MB'
+                    ]);
+                    exit;
+                }
+                
+                $file_name = $id_eleve . '_' . $id_devoir . '_' . time() . '.' . $file_extension;
+                $file_path = $upload_dir . $file_name;
+                
+                if (move_uploaded_file($_FILES['fichier']['tmp_name'], $file_path)) {
+                    $fichier_rendu = $file_path;
+                    error_log("Fichier uploadé: " . $fichier_rendu);
+                }
+            }
+            
+            if (!$fichier_rendu && !$est_modification) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Erreur lors de l\'upload du fichier'
+                ]);
+                exit;
+            }
+            
+            $date_actuelle = date('Y-m-d H:i:s');
+            $date_limite = new DateTime($devoir['date_limite']);
+            $date_rendu = new DateTime($date_actuelle);
+            $est_en_retard = $date_rendu > $date_limite;
+            $statut = $est_en_retard ? 'en_retard' : 'rendu';
+            
+            // Si c'est une modification
+            if ($est_modification && $id_devoir_rendre) {
+                error_log("MODE MODIFICATION - ID Devoir Rendre: " . $id_devoir_rendre);
+                
+                // Vérifier que le devoir rendu appartient bien à cet élève
+                $query_check = "SELECT fichier_rendu, date_rendu FROM devoirs_rendre 
+                               WHERE id_devoir_rendre = ? AND id_eleve = ?";
+                $stmt_check = $pdo->prepare($query_check);
+                $stmt_check->execute([$id_devoir_rendre, $id_eleve]);
+                $devoir_existant = $stmt_check->fetch(PDO::FETCH_ASSOC);
+                
+                if (!$devoir_existant) {
+                    error_log("Devoir rendu introuvable");
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Devoir rendu introuvable'
+                    ]);
+                    exit;
+                }
+                
+                // Vérifier le délai de 24h
+                $date_rendu_existant = new DateTime($devoir_existant['date_rendu']);
+                $maintenant = new DateTime();
+                $diff_heures = ($maintenant->getTimestamp() - $date_rendu_existant->getTimestamp()) / 3600;
+                
+                error_log("Diff heures: " . $diff_heures);
+                
+                if ($diff_heures > 24) {
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Délai de modification dépassé (24h)'
+                    ]);
+                    exit;
+                }
+                
+                // Supprimer l'ancien fichier
+                if ($devoir_existant['fichier_rendu'] && file_exists($devoir_existant['fichier_rendu'])) {
+                    unlink($devoir_existant['fichier_rendu']);
+                    error_log("Ancien fichier supprimé");
+                }
+                
+                // Mise à jour du devoir existant
+                $query_update = "UPDATE devoirs_rendre 
+                                SET fichier_rendu = ?,
+                                    date_rendu = ?,
+                                    statut = ?
+                                WHERE id_devoir_rendre = ? AND id_eleve = ?";
+                
+                $stmt_update = $pdo->prepare($query_update);
+                $result = $stmt_update->execute([
+                    $fichier_rendu,
+                    $date_actuelle,
+                    $statut,
+                    $id_devoir_rendre,
+                    $id_eleve
+                ]);
+                
+                error_log("Résultat UPDATE: " . ($result ? 'SUCCESS' : 'FAILED'));
+                
+                if ($result) {
+                    echo json_encode([
+                        'success' => true,
+                        'message' => 'Votre devoir a été modifié avec succès !'
+                    ]);
+                } else {
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Erreur lors de la modification'
+                    ]);
+                }
+            } else {
+                error_log("MODE NOUVELLE SOUMISSION");
+                
+                // Vérifier si l'élève n'a pas déjà rendu ce devoir
+                $query_check = "SELECT id_devoir_rendre FROM devoirs_rendre 
+                               WHERE id_devoir = ? AND id_eleve = ?";
+                $stmt_check = $pdo->prepare($query_check);
+                $stmt_check->execute([$id_devoir, $id_eleve]);
+                
+                if ($stmt_check->fetch()) {
+                    error_log("Devoir déjà rendu");
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Vous avez déjà rendu ce devoir'
+                    ]);
+                    exit;
+                }
+                
+                // Insertion d'un nouveau devoir rendu
+                $query_insert = "INSERT INTO devoirs_rendre (
+                                    id_devoir, 
+                                    id_eleve, 
+                                    titre_devoir,
+                                    description_devoir,
+                                    enonce_devoir,
+                                    fichier_enonce,
+                                    fichier_rendu,
+                                    date_limite,
+                                    date_rendu,
+                                    note_max,
+                                    id_matiere,
+                                    id_professeur,
+                                    niveau_etude,
+                                    type_devoir,
+                                    statut
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                
+                $stmt_insert = $pdo->prepare($query_insert);
+                $result = $stmt_insert->execute([
+                    $id_devoir,
+                    $id_eleve,
+                    $devoir['titre_devoir'],
+                    $devoir['description_devoir'],
+                    $devoir['enonce_devoir'],
+                    $devoir['fichier_enonce'],
+                    $fichier_rendu,
+                    $devoir['date_limite'],
+                    $date_actuelle,
+                    $devoir['note_max'],
+                    $devoir['id_matiere'],
+                    $devoir['id_professeur'],
+                    $devoir['niveau_etude'],
+                    $devoir['type_devoir'],
+                    $statut
+                ]);
+                
+                error_log("Résultat INSERT: " . ($result ? 'SUCCESS' : 'FAILED'));
+                
+                if ($result) {
+                    echo json_encode([
+                        'success' => true,
+                        'message' => 'Votre devoir a été soumis avec succès !'
+                    ]);
+                } else {
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Erreur lors de la soumission'
+                    ]);
+                }
+            }
+            exit;
+            
+        } catch (PDOException $e) {
+            error_log("ERREUR PDO: " . $e->getMessage());
+            echo json_encode([
+                'success' => false,
+                'message' => 'Erreur lors de la soumission du devoir',
+                'error' => $e->getMessage()
+            ]);
+            exit;
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -13,863 +417,6 @@ checkUserType('eleve');
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="assets/css/style.css">
-    <style>
-        :root {
-            --bg-primary: #f8f9fa;
-            --bg-secondary: #ffffff;
-            --bg-sidebar: #ffffff;
-            --text-primary: #1a1a1a;
-            --text-secondary: #6c757d;
-            --border-color: #e9ecef;
-            --accent-color: #4F7CFF;
-            --accent-hover: #3D6AE8;
-            --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            --success-color: #10b981;
-            --warning-color: #f59e0b;
-            --danger-color: #ef4444;
-            --info-color: #06b6d4;
-            --purple-color: #8b5cf6;
-        }
-        body.dark-mode {
-            --bg-primary: #0f0f0f;
-            --bg-secondary: #1a1a1a;
-            --bg-sidebar: #1a1a1a;
-            --text-primary: #ffffff;
-            --text-secondary: rgba(255, 255, 255, 0.6);
-            --border-color: #2a2a2a;
-            --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background-color: var(--bg-primary);
-            color: var(--text-primary);
-            transition: background-color 0.3s ease, color 0.3s ease;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-        }
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 280px;
-            height: 100vh;
-            background: var(--bg-sidebar);
-            border-right: 1px solid var(--border-color);
-            padding: 20px;
-            z-index: 1000;
-            transition: all 0.3s ease;
-            overflow-y: auto;
-            transform: translateX(-100%);
-        }
-        .sidebar.active {
-            transform: translateX(0);
-        }
-        @media (min-width: 992px) {
-            .sidebar {
-                transform: translateX(0);
-            }
-        }
-        .logo-container {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 30px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .logo {
-            width: 42px;
-            height: 42px;
-            background: var(--accent-color);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 20px;
-        }
-        .logo-text h2 {
-            font-size: 20px;
-            font-weight: 700;
-        }
-        .logo-text p {
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-        .menu-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 14px 16px;
-            margin-bottom: 8px;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            color: var(--text-primary);
-            text-decoration: none;
-            font-size: 15px;
-        }
-        .menu-item:hover {
-            background: var(--bg-primary);
-        }
-        .menu-item.active {
-            background: var(--accent-color);
-            color: white;
-        }
-        .menu-item i {
-            width: 22px;
-            font-size: 19px;
-        }
-        .logout-btn {
-            color: var(--danger-color);
-            margin-top: auto;
-        }
-        .header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 80px;
-            background: var(--bg-secondary);
-            border-bottom: 1px solid var(--border-color);
-            padding: 0 30px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            z-index: 999;
-            transition: all 0.3s ease;
-        }
-        @media (min-width: 992px) {
-            .header {
-                left: 280px;
-                width: calc(100% - 280px);
-            }
-        }
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-        .hamburger {
-            display: block;
-            font-size: 26px;
-            cursor: pointer;
-            color: var(--text-primary);
-            z-index: 1001;
-        }
-        @media (min-width: 992px) {
-            .hamburger {
-                display: none;
-            }
-        }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-        .theme-toggle {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            border: 1px solid var(--border-color);
-            background: var(--bg-primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 18px;
-        }
-        .theme-toggle:hover {
-            border-color: var(--accent-color);
-        }
-        .notification-btn {
-            position: relative;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            border: 1px solid var(--border-color);
-            background: var(--bg-primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 18px;
-        }
-        .notification-btn:hover {
-            border-color: var(--accent-color);
-        }
-        .notification-badge {
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            width: 20px;
-            height: 20px;
-            background: var(--danger-color);
-            border-radius: 50%;
-            font-size: 11px;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-        }
-        .user-profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-            padding: 8px 12px;
-            border-radius: 10px;
-            transition: background 0.2s ease;
-        }
-        .user-profile:hover {
-            background: var(--bg-primary);
-        }
-        .user-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--accent-color), var(--purple-color));
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 16px;
-            border: 2px solid var(--bg-secondary);
-            box-shadow: 0 2px 8px rgba(79, 124, 255, 0.2);
-        }
-        .user-info {
-            display: flex;
-            flex-direction: column;
-        }
-        .user-name {
-            font-size: 14px;
-            font-weight: 600;
-        }
-        .user-role {
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-        .notification-popup {
-            display: none;
-            position: fixed;
-            top: 80px;
-            right: 30px;
-            width: 380px;
-            max-height: 500px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-            overflow: hidden;
-            z-index: 1001;
-        }
-        .notification-popup.active {
-            display: block;
-            animation: slideDown 0.3s ease;
-        }
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        .notification-header {
-            padding: 18px 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .notification-header h3 {
-            font-size: 17px;
-            font-weight: 700;
-        }
-        .mark-read-btn {
-            font-size: 13px;
-            color: var(--accent-color);
-            cursor: pointer;
-            font-weight: 600;
-        }
-        .notification-list {
-            max-height: 400px;
-            overflow-y: auto;
-        }
-        .notification-item {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-color);
-            cursor: pointer;
-            transition: background 0.2s ease;
-            display: flex;
-            gap: 14px;
-        }
-        .notification-item:hover {
-            background: var(--bg-primary);
-        }
-        .notification-item.unread {
-            background: rgba(79, 124, 255, 0.05);
-        }
-        .notification-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .notification-content h4 {
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-        .notification-content p {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin-bottom: 4px;
-        }
-        .notification-time {
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-        .main-content {
-            margin-top: 80px;
-            padding: 20px;
-            flex: 1;
-            transition: all 0.3s ease;
-            width: 100%;
-        }
-        @media (min-width: 992px) {
-            .main-content {
-                margin-left: 280px;
-                width: calc(100% - 280px);
-            }
-        }
-        .page-header {
-            margin-bottom: 25px;
-        }
-        .page-header h1 {
-            font-size: 28px;
-            font-weight: 700;
-            margin-bottom: 10px;
-        }
-        .page-header p {
-            color: var(--text-secondary);
-            font-size: 14px;
-        }
-        .stat-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: var(--card-shadow);
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        .stat-card.card-blue {
-            background: linear-gradient(135deg, rgba(79, 124, 255, 0.1), rgba(79, 124, 255, 0.05));
-            border-color: rgba(79, 124, 255, 0.2);
-        }
-        .stat-card.card-purple {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(139, 92, 246, 0.05));
-            border-color: rgba(139, 92, 246, 0.2);
-        }
-        .stat-card.card-green {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
-            border-color: rgba(16, 185, 129, 0.2);
-        }
-        .stat-card.card-yellow {
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.05));
-            border-color: rgba(245, 158, 11, 0.2);
-        }
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        .stat-card.card-blue::before {
-            background: #4F7CFF;
-        }
-        .stat-card.card-purple::before {
-            background: #8b5cf6;
-        }
-        .stat-card.card-green::before {
-            background: #10b981;
-        }
-        .stat-card.card-yellow::before {
-            background: #f59e0b;
-        }
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-        }
-        .stat-card:hover::before {
-            opacity: 1;
-        }
-        .stat-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 14px;
-        }
-        .stat-title {
-            font-size: 14px;
-            color: var(--text-secondary);
-            font-weight: 600;
-        }
-        .stat-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-        }
-        .stat-value {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 10px;
-            letter-spacing: -0.5px;
-        }
-        .stat-trend {
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 500;
-        }
-        .trend-up {
-            color: var(--success-color);
-        }
-        .trend-down {
-            color: var(--danger-color);
-        }
-        .overlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 998;
-        }
-        .overlay.active {
-            display: block;
-        }
-        .rendre-devoir-popup {
-            display: none;
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 90%;
-            max-width: 500px;
-            max-height: 80vh;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-            overflow: hidden;
-            z-index: 1002;
-        }
-        .rendre-devoir-popup.active {
-            display: block;
-            animation: slideDown 0.3s ease;
-        }
-        .rendre-devoir-header {
-            padding: 18px 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .rendre-devoir-header h3 {
-            font-size: 17px;
-            font-weight: 700;
-        }
-        .rendre-devoir-close {
-            font-size: 20px;
-            cursor: pointer;
-            color: var(--text-secondary);
-        }
-        .rendre-devoir-content {
-            padding: 20px;
-            max-height: 60vh;
-            overflow-y: auto;
-        }
-        .rendre-devoir-section {
-            margin-bottom: 24px;
-        }
-        .rendre-devoir-section h4 {
-            font-size: 16px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            color: var(--accent-color);
-        }
-        .upload-zone {
-            border: 2px dashed var(--border-color);
-            border-radius: 8px;
-            padding: 30px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        .upload-zone:hover {
-            border-color: var(--accent-color);
-            background: rgba(79, 124, 255, 0.05);
-        }
-        .upload-zone.dragover {
-            border-color: var(--accent-color);
-            background: rgba(79, 124, 255, 0.1);
-        }
-        .upload-icon {
-            font-size: 40px;
-            color: var(--accent-color);
-            margin-bottom: 10px;
-        }
-        .upload-text {
-            font-size: 14px;
-            color: var(--text-secondary);
-            margin-bottom: 5px;
-        }
-        .upload-subtext {
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-        .file-list {
-            margin-top: 15px;
-        }
-        .file-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px;
-            background: var(--bg-primary);
-            border-radius: 6px;
-            margin-bottom: 8px;
-        }
-        .file-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .file-icon {
-            color: var(--accent-color);
-        }
-        .file-name {
-            font-size: 14px;
-            font-weight: 500;
-        }
-        .file-remove {
-            color: var(--danger-color);
-            cursor: pointer;
-        }
-        .rendre-devoir-footer {
-            padding: 18px 20px;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: flex-end;
-            gap: 12px;
-        }
-        .rendre-devoir-btn {
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .rendre-devoir-btn-cancel {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            color: var(--text-primary);
-        }
-        .rendre-devoir-btn-cancel:hover {
-            background: var(--border-color);
-        }
-        .rendre-devoir-btn-submit {
-            background: var(--accent-color);
-            border: 1px solid var(--accent-color);
-            color: white;
-        }
-        .rendre-devoir-btn-submit:hover {
-            background: var(--accent-hover);
-            border-color: var(--accent-hover);
-        }
-        .filter-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
-            flex-wrap: wrap;
-        }
-        .filter-tab {
-            padding: 10px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        .filter-tab.active {
-            background: var(--accent-color);
-            color: white;
-        }
-        .filter-tab:hover:not(.active) {
-            background: var(--bg-primary);
-        }
-        .filter-content {
-            display: none;
-        }
-        .filter-content.active {
-            display: block;
-        }
-        .devoir-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 15px;
-            transition: all 0.3s ease;
-        }
-        .devoir-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-        .devoir-header-main {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 15px;
-        }
-        .devoir-title {
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-        .devoir-matiere {
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-        .devoir-status {
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .status-en-cours {
-            background: rgba(245, 158, 11, 0.1);
-            color: #f59e0b;
-        }
-        .status-rendu {
-            background: rgba(16, 185, 129, 0.1);
-            color: #10b981;
-        }
-        .status-corrige {
-            background: rgba(79, 124, 255, 0.1);
-            color: #4F7CFF;
-        }
-        .devoir-description {
-            margin-bottom: 15px;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-        .devoir-attachments {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 15px;
-        }
-        .attachment-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .attachment-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .attachment-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 10px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            transition: all 0.2s ease;
-        }
-        .attachment-item:hover {
-            background: var(--bg-primary);
-        }
-        .attachment-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex: 1;
-        }
-        .attachment-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-        }
-        .attachment-icon.pdf {
-            background: rgba(239, 68, 68, 0.1);
-            color: #ef4444;
-        }
-        .attachment-icon.image {
-            background: rgba(139, 92, 246, 0.1);
-            color: #8b5cf6;
-        }
-        .attachment-icon.doc {
-            background: rgba(79, 124, 255, 0.1);
-            color: #4F7CFF;
-        }
-        .attachment-details {
-            flex: 1;
-        }
-        .attachment-name {
-            font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 2px;
-        }
-        .attachment-size {
-            font-size: 11px;
-            color: var(--text-secondary);
-        }
-        .attachment-download {
-            padding: 6px 12px;
-            background: var(--accent-color);
-            color: white;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .attachment-download:hover {
-            background: var(--accent-hover);
-        }
-        .devoir-info {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 15px;
-            flex-wrap: wrap;
-        }
-        .devoir-info-item {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-        .devoir-actions {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .devoir-action-btn {
-            padding: 8px 15px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .action-rendre {
-            background: var(--accent-color);
-            color: white;
-            border: none;
-        }
-        .action-rendre:hover {
-            background: var(--accent-hover);
-        }
-        .action-voir {
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-        }
-        .action-voir:hover {
-            background: var(--border-color);
-        }
-        @media (max-width: 768px) {
-            .header {
-                padding: 0 15px;
-            }
-            .page-header h1 {
-                font-size: 22px;
-            }
-            .stat-value {
-                font-size: 28px;
-            }
-            .header-right {
-                gap: 8px;
-            }
-            .theme-toggle, .notification-btn {
-                width: 36px;
-                height: 36px;
-                font-size: 15px;
-            }
-            .devoir-info {
-                flex-direction: column;
-                gap: 10px;
-            }
-            .devoir-actions {
-                flex-direction: column;
-            }
-        }
-        @media (max-width: 576px) {
-            .main-content {
-                padding: 15px;
-            }
-            .filter-tabs {
-                flex-direction: column;
-            }
-            .filter-tab {
-                text-align: center;
-            }
-            .attachment-item {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-            }
-            .attachment-download {
-                width: 100%;
-                justify-content: center;
-            }
-        }
-    </style>
 </head>
 <body>
     <div class="overlay" id="overlay"></div>
@@ -884,11 +431,11 @@ checkUserType('eleve');
             </div>
         </div>
        <nav>
-            <a href="tableau-de-bord-prof.php" class="menu-item">
+            <a href="tableau-de-bord-eleve.php" class="menu-item">
                    <i class="fas fa-chart-line"></i>
                 <span>Tableau de bord</span>
             </a>
-              <a href="cours-prof.php" class="menu-item">
+              <a href="cours-eleve.php" class="menu-item">
                  <i class="fas fa-book-open"></i>
                 <span>Mes matières</span>
             </a>
@@ -896,7 +443,7 @@ checkUserType('eleve');
                 <i class="fas fa-pencil"></i>
                 <span>Mes devoirs</span>
             </a>
-            <a href="emploi-du-temps-prof.php" class="menu-item">
+            <a href="emploi-du-temps-eleve.php" class="menu-item">
                 <i class="fas fa-credit-card"></i>
                 <span>Emploi du temps</span>
             </a>
@@ -912,549 +459,689 @@ checkUserType('eleve');
 </a>
     </aside>
    <?php require_once './comon/header.php'; ?>
-    <div class="notification-popup" id="notificationPopup">
-        <div class="notification-header">
-            <h3>Notifications</h3>
-            <span class="mark-read-btn">Tout marquer lu</span>
+    <?php require_once './comon/notification.php'; ?>
+   
+ 
+  <!-- Popup pour rendre un devoir -->
+<div class="rendre-devoir-popup" id="rendreDevoirPopup">
+    <div class="rendre-devoir-header">
+        <h3>Rendre le devoir</h3>
+        <i class="fas fa-times rendre-devoir-close" id="rendreDevoirClose"></i>
+    </div>
+    <div class="rendre-devoir-content">
+        <div class="rendre-devoir-section">
+            <h4 id="devoirPopupTitle">Titre du devoir</h4>
+            <p class="text-gray-600 mb-4" id="devoirPopupMatiere">Matière - Type</p>
         </div>
-        <div class="notification-list">
-            <div class="notification-item unread">
-                <div class="notification-icon" style="background: rgba(79, 124, 255, 0.1); color: #4F7CFF;">
-                    <i class="fas fa-book"></i>
+       
+        <div class="rendre-devoir-section">
+            <h4>Fichier à rendre</h4>
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
                 </div>
-                <div class="notification-content">
-                    <h4>Nouveau devoir disponible</h4>
-                    <p>Mathématiques - Exercices sur les dérivées</p>
-                    <span class="notification-time">Il y a 2 jours</span>
+                <div class="upload-text">Glissez votre fichier ici</div>
+                <div class="upload-subtext">ou cliquez pour parcourir (Max: 10MB)</div>
+                <input type="file" id="fileInput" class="d-none" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+            </div>
+            <div class="file-list" id="fileList" style="display: none;"></div>
+        </div>
+    </div>
+    <div class="rendre-devoir-footer">
+        <button class="rendre-devoir-btn rendre-devoir-btn-cancel" id="rendreDevoirCancel">Annuler</button>
+        <button class="rendre-devoir-btn rendre-devoir-btn-submit" id="rendreDevoirSubmit">
+            <i class="fas fa-check"></i> Soumettre
+        </button>
+    </div>
+</div>
+
+<main class="main-content" id="mainContent">
+    <div class="page-header">
+        <h1>📚 Mes Devoirs</h1>
+        <p>Gérez vos devoirs et travaux à rendre</p>
+    </div>
+    
+    <!-- Statistiques des devoirs -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card card-blue">
+                <div class="stat-header">
+                    <div class="stat-title">Devoirs en cours</div>
+                    <div class="stat-icon" style="background: rgba(79, 124, 255, 0.1); color: #4F7CFF;">
+                        <i class="fas fa-pencil-alt"></i>
+                    </div>
+                </div>
+                <div class="stat-value">0</div>
+                <div class="stat-trend trend-up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Chargement...</span>
                 </div>
             </div>
-            <div class="notification-item unread">
-                <div class="notification-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
-                    <i class="fas fa-calendar-check"></i>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card-green">
+                <div class="stat-header">
+                    <div class="stat-title">Devoirs rendus</div>
+                    <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
                 </div>
-                <div class="notification-content">
-                    <h4>Devoir à rendre</h4>
-                    <p>Votre devoir de Français est à rendre demain</p>
-                    <span class="notification-time">Il y a 1 jour</span>
-                </div>
-            </div>
-            <div class="notification-item">
-                <div class="notification-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
-                    <i class="fas fa-exclamation-triangle"></i>
-                </div>
-                <div class="notification-content">
-                    <h4>Rappel de devoir</h4>
-                    <p>Vous avez un devoir de Physique à rendre dans 3 jours</p>
-                    <span class="notification-time">Il y a 3 jours</span>
+                <div class="stat-value">0</div>
+                <div class="stat-trend trend-up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Chargement...</span>
                 </div>
             </div>
-            <div class="notification-item">
-                <div class="notification-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
-                    <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card-purple">
+                <div class="stat-header">
+                    <div class="stat-title">Devoirs corrigés</div>
+                    <div class="stat-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
+                        <i class="fas fa-star"></i>
+                    </div>
                 </div>
-                <div class="notification-content">
-                    <h4>Devoir corrigé</h4>
-                    <p>Votre devoir d'Histoire a été corrigé</p>
-                    <span class="notification-time">Il y a 5 jours</span>
+                <div class="stat-value">0</div>
+                <div class="stat-trend trend-up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Chargement...</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card-yellow">
+                <div class="stat-header">
+                    <div class="stat-title">Moyenne générale</div>
+                    <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+                <div class="stat-value">0.0</div>
+                <div class="stat-trend trend-up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Chargement...</span>
                 </div>
             </div>
         </div>
     </div>
     
-    <!-- Popup pour rendre un devoir -->
-    <div class="rendre-devoir-popup" id="rendreDevoirPopup">
-        <div class="rendre-devoir-header">
-            <h3>Rendre le devoir</h3>
-            <i class="fas fa-times rendre-devoir-close" id="rendreDevoirClose"></i>
-        </div>
-        <div class="rendre-devoir-content">
-            <div class="rendre-devoir-section">
-                <h4 id="devoirPopupTitle">Dissertation sur Voltaire</h4>
-                <p class="text-gray-600 mb-4">Français - Devoir maison</p>
-            </div>
-            
-            <div class="rendre-devoir-section">
-                <h4>Commentaire (optionnel)</h4>
-                <textarea id="commentaireDevoir" rows="3" placeholder="Ajoutez un commentaire..." class="w-100 p-3 border rounded" style="background: var(--bg-primary); color: var(--text-primary); border-color: var(--border-color);"></textarea>
-            </div>
-            
-            <div class="rendre-devoir-section">
-                <h4>Fichiers</h4>
-                <div class="upload-zone" id="uploadZone">
-                    <div class="upload-icon">
-                        <i class="fas fa-cloud-upload-alt"></i>
-                    </div>
-                    <div class="upload-text">Glissez vos fichiers ici</div>
-                    <div class="upload-subtext">ou cliquez pour parcourir</div>
-                    <input type="file" id="fileInput" class="d-none" multiple>
-                </div>
-                <div class="file-list" id="fileList"></div>
-            </div>
-        </div>
-        <div class="rendre-devoir-footer">
-            <button class="rendre-devoir-btn rendre-devoir-btn-cancel" id="rendreDevoirCancel">Annuler</button>
-            <button class="rendre-devoir-btn rendre-devoir-btn-submit" id="rendreDevoirSubmit">Soumettre</button>
+    <!-- Filtres des devoirs -->
+    <div class="filter-tabs">
+        <div class="filter-tab active" data-filter="en-cours">En cours (0)</div>
+        <div class="filter-tab" data-filter="rendus">Rendus (0)</div>
+        <div class="filter-tab" data-filter="corriges">Corrigés (0)</div>
+    </div>
+    
+    <!-- Section Devoirs en cours -->
+    <div class="filter-content active" id="devoirs-en-cours">
+        <div class="loading-container" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-spinner fa-spin" style="font-size: 48px; color: #667eea; margin-bottom: 20px;"></i>
+            <p style="color: #666; font-size: 18px;">Chargement de vos devoirs...</p>
         </div>
     </div>
     
-    <main class="main-content" id="mainContent">
-       <div class="page-header">
-            <h1>📚 Mes Devoirs</h1>
-            <p>Gérez vos devoirs et travaux à rendre</p>
+    <!-- Section Devoirs rendus -->
+    <div class="filter-content" id="devoirs-rendus">
+        <div class="loading-container" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-spinner fa-spin" style="font-size: 48px; color: #667eea; margin-bottom: 20px;"></i>
+            <p style="color: #666; font-size: 18px;">Chargement de vos devoirs...</p>
         </div>
-        
-        <!-- Statistiques des devoirs -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="stat-card card-blue">
-                    <div class="stat-header">
-                        <div class="stat-title">Devoirs en cours</div>
-                        <div class="stat-icon" style="background: rgba(79, 124, 255, 0.1); color: #4F7CFF;">
-                            <i class="fas fa-pencil-alt"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value">3</div>
-                    <div class="stat-trend trend-up">
-                        <i class="fas fa-arrow-up"></i>
-                        <span>1 nouveau cette semaine</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card card-green">
-                    <div class="stat-header">
-                        <div class="stat-title">Devoirs rendus</div>
-                        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
-                            <i class="fas fa-check-circle"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value">1</div>
-                    <div class="stat-trend trend-up">
-                        <i class="fas fa-arrow-up"></i>
-                        <span>1 rendu cette semaine</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card card-purple">
-                    <div class="stat-header">
-                        <div class="stat-title">Devoirs corrigés</div>
-                        <div class="stat-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
-                            <i class="fas fa-star"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value">1</div>
-                    <div class="stat-trend trend-up">
-                        <i class="fas fa-arrow-up"></i>
-                        <span>1 corrigé cette semaine</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card card-yellow">
-                    <div class="stat-header">
-                        <div class="stat-title">Moyenne générale</div>
-                        <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
-                            <i class="fas fa-chart-line"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value">15.8</div>
-                    <div class="stat-trend trend-up">
-                        <i class="fas fa-arrow-up"></i>
-                        <span>+0.5 depuis le mois dernier</span>
-                    </div>
-                </div>
-            </div>
+    </div>
+    
+    <!-- Section Devoirs corrigés -->
+    <div class="filter-content" id="devoirs-corriges">
+        <div class="loading-container" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-spinner fa-spin" style="font-size: 48px; color: #667eea; margin-bottom: 20px;"></i>
+            <p style="color: #666; font-size: 18px;">Chargement de vos devoirs...</p>
         </div>
+    </div>
+</main>
+
+<!-- OVERLAY -->
+<div id="overlay" class="overlay"></div>
+
+   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>   
+   <script src="assets/javascript/logout.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+    // Variables globales
+    let devoirsData = {
+        en_cours: [],
+        rendus: [],
+        corriges: []
+    };
+    let devoirActuel = null;
+    let selectedFiles = [];
+    let modeModification = false;
+    let idDevoirRendreModification = null;
+    
+    // Éléments DOM
+    const rendreDevoirPopup = document.getElementById('rendreDevoirPopup');
+    const rendreDevoirClose = document.getElementById('rendreDevoirClose');
+    const rendreDevoirCancel = document.getElementById('rendreDevoirCancel');
+    const rendreDevoirSubmit = document.getElementById('rendreDevoirSubmit');
+    const devoirPopupTitle = document.getElementById('devoirPopupTitle');
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileList = document.getElementById('fileList');
+    const overlay = document.getElementById('overlay');
+    
+    // Vérifier que les éléments essentiels existent
+    if (!rendreDevoirPopup || !rendreDevoirSubmit || !uploadZone || !fileInput || !fileList || !overlay) {
+        console.error('Certains éléments DOM requis sont manquants');
+        return;
+    }
+    
+    // Charger les devoirs au démarrage
+    chargerDevoirs();
+    
+    // ========================================
+    // FONCTION: CHARGER LES DEVOIRS
+    // ========================================
+    function chargerDevoirs() {
+        fetch('?action=charger_devoirs')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Devoirs chargés:', data);
+                if (data.success) {
+                    classifierDevoirs(data.devoirs);
+                    afficherStatistiques(data.stats);
+                    afficherDevoirs();
+                } else {
+                    console.error('Erreur:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+            });
+    }
+    
+    // ========================================
+    // FONCTION: CLASSIFIER LES DEVOIRS PAR STATUT
+    // ========================================
+    function classifierDevoirs(devoirs) {
+        devoirsData.en_cours = [];
+        devoirsData.rendus = [];
+        devoirsData.corriges = [];
         
-        <!-- Filtres des devoirs -->
-        <div class="filter-tabs">
-            <div class="filter-tab active" data-filter="en-cours">En cours (3)</div>
-            <div class="filter-tab" data-filter="rendus">Rendus (1)</div>
-            <div class="filter-tab" data-filter="corriges">Corrigés (1)</div>
-        </div>
+        devoirs.forEach(devoir => {
+            if (devoir.statut_global === 'en_cours') {
+                devoirsData.en_cours.push(devoir);
+            } else if (devoir.statut_global === 'rendu') {
+                devoirsData.rendus.push(devoir);
+            } else if (devoir.statut_global === 'corrige') {
+                devoirsData.corriges.push(devoir);
+            }
+        });
+    }
+    
+    // ========================================
+    // FONCTION: AFFICHER LES STATISTIQUES
+    // ========================================
+    function afficherStatistiques(stats) {
+        document.querySelector('.stat-card.card-blue .stat-value').textContent = stats.en_cours;
+        document.querySelector('.stat-card.card-green .stat-value').textContent = stats.rendus;
+        document.querySelector('.stat-card.card-purple .stat-value').textContent = stats.corriges;
+        document.querySelector('.stat-card.card-yellow .stat-value').textContent = stats.moyenne.toFixed(1);
         
-        <!-- Section Devoirs en cours -->
-        <div class="filter-content active" id="devoirs-en-cours">
-            <!-- Devoir 1 -->
-            <div class="devoir-card">
-                <div class="devoir-header-main">
-                    <div>
-                        <div class="devoir-title">Dissertation sur Voltaire</div>
-                        <div class="devoir-matiere">Français - Devoir maison</div>
-                    </div>
-                    <div class="devoir-status status-en-cours">À rendre</div>
-                </div>
-                <div class="devoir-description">
-                    <p>Rédiger une dissertation sur l'œuvre de Voltaire en explorant son engagement philosophique et littéraire au siècle des Lumières.</p>
-                </div>
-                
-                <!-- Fichiers joints du professeur -->
-                <div class="devoir-attachments">
-                    <div class="attachment-title">
-                        <i class="fas fa-paperclip"></i>
-                        Fichiers joints
-                    </div>
-                    <div class="attachment-list">
-                        <div class="attachment-item">
-                            <div class="attachment-info">
-                                <div class="attachment-icon pdf">
-                                    <i class="fas fa-file-pdf"></i>
-                                </div>
-                                <div class="attachment-details">
-                                    <div class="attachment-name">Consignes_Dissertation_Voltaire.pdf</div>
-                                    <div class="attachment-size">1.2 MB</div>
-                                </div>
-                            </div>
-                            <button class="attachment-download" onclick="downloadFile('Consignes_Dissertation_Voltaire.pdf')">
-                                <i class="fas fa-download"></i>
-                                Télécharger
-                            </button>
-                        </div>
-                        <div class="attachment-item">
-                            <div class="attachment-info">
-                                <div class="attachment-icon doc">
-                                    <i class="fas fa-file-word"></i>
-                                </div>
-                                <div class="attachment-details">
-                                    <div class="attachment-name">Plan_Dissertation.docx</div>
-                                    <div class="attachment-size">850 KB</div>
-                                </div>
-                            </div>
-                            <button class="attachment-download" onclick="downloadFile('Plan_Dissertation.docx')">
-                                <i class="fas fa-download"></i>
-                                Télécharger
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="devoir-info">
-                    <div class="devoir-info-item">
-                        <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
-                        <span>À rendre le 15/02/2024</span>
-                    </div>
-                    <div class="devoir-info-item">
-                        <i class="fas fa-clock" style="color: #06b6d4;"></i>
-                        <span>Il reste 5 jours</span>
-                    </div>
-                </div>
-                <div class="devoir-actions">
-                    <button class="devoir-action-btn action-rendre" data-devoir="Dissertation sur Voltaire">
-                        <i class="fas fa-upload"></i> Rendre le devoir
-                    </button>
-                    <button class="devoir-action-btn action-voir">
-                        <i class="fas fa-eye"></i> Voir les détails
-                    </button>
-                </div>
-            </div>
+        document.querySelector('[data-filter="en-cours"]').textContent = `En cours (${stats.en_cours})`;
+        document.querySelector('[data-filter="rendus"]').textContent = `Rendus (${stats.rendus})`;
+        document.querySelector('[data-filter="corriges"]').textContent = `Corrigés (${stats.corriges})`;
+    }
+    
+    // ========================================
+    // FONCTION: AFFICHER LES DEVOIRS
+    // ========================================
+    function afficherDevoirs() {
+        afficherDevoirsEnCours();
+        afficherDevoirsRendus();
+        afficherDevoirsCorriges();
+    }
+    
+    // ========================================
+    // FONCTION: VÉRIFIER SI MODIFICATION POSSIBLE
+    // ========================================
+    function peutModifier(dateRendu) {
+        if (!dateRendu) return false;
+        
+        const parts = dateRendu.split('/');
+        const dateRenduObj = new Date(parts[2], parts[1] - 1, parts[0]);
+        const maintenant = new Date();
+        const diffHeures = (maintenant - dateRenduObj) / (1000 * 60 * 60);
+        
+        return diffHeures <= 24;
+    }
+    
+    // ========================================
+    // FONCTION: AFFICHER DEVOIRS EN COURS
+    // ========================================
+    function afficherDevoirsEnCours() {
+        const container = document.getElementById('devoirs-en-cours');
+        container.innerHTML = '';
+        
+        if (devoirsData.en_cours.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Aucun devoir en cours</p>';
+            return;
+        }
+        
+        devoirsData.en_cours.forEach(devoir => {
+            const card = creerCardDevoir(devoir, 'en_cours');
+            container.appendChild(card);
+        });
+    }
+    
+    // ========================================
+    // FONCTION: AFFICHER DEVOIRS RENDUS
+    // ========================================
+    function afficherDevoirsRendus() {
+        const container = document.getElementById('devoirs-rendus');
+        container.innerHTML = '';
+        
+        if (devoirsData.rendus.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Aucun devoir rendu</p>';
+            return;
+        }
+        
+        devoirsData.rendus.forEach(devoir => {
+            const card = creerCardDevoir(devoir, 'rendu');
+            container.appendChild(card);
+        });
+    }
+    
+    // ========================================
+    // FONCTION: AFFICHER DEVOIRS CORRIGÉS
+    // ========================================
+    function afficherDevoirsCorriges() {
+        const container = document.getElementById('devoirs-corriges');
+        container.innerHTML = '';
+        
+        if (devoirsData.corriges.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Aucun devoir corrigé</p>';
+            return;
+        }
+        
+        devoirsData.corriges.forEach(devoir => {
+            const card = creerCardDevoir(devoir, 'corrige');
+            container.appendChild(card);
+        });
+    }
+    
+    // ========================================
+    // FONCTION: CRÉER UNE CARD DE DEVOIR
+    // ========================================
+    function creerCardDevoir(devoir, type) {
+        const card = document.createElement('div');
+        card.className = 'devoir-card';
+        
+        let statutBadge = '';
+        let actions = '';
+        let infoSupp = '';
+        
+        if (type === 'en_cours') {
+            statutBadge = '<div class="devoir-status status-en-cours">À rendre</div>';
             
-            <!-- Devoir 2 -->
-            <div class="devoir-card">
-                <div class="devoir-header-main">
-                    <div>
-                        <div class="devoir-title">Exercices équations</div>
-                        <div class="devoir-matiere">Mathématiques - Exercice</div>
-                    </div>
-                    <div class="devoir-status status-en-cours">À rendre</div>
-                </div>
-                <div class="devoir-description">
-                    <p>Résoudre les exercices 1 à 10 page 45 du manuel. Montrer toutes les étapes de calcul.</p>
-                </div>
-                
-                <!-- Fichiers joints -->
-                <div class="devoir-attachments">
-                    <div class="attachment-title">
-                        <i class="fas fa-paperclip"></i>
-                        Fichiers joints
-                    </div>
-                    <div class="attachment-list">
-                        <div class="attachment-item">
-                            <div class="attachment-info">
-                                <div class="attachment-icon image">
-                                    <i class="fas fa-file-image"></i>
-                                </div>
-                                <div class="attachment-details">
-                                    <div class="attachment-name">Exercices_Page45.jpg</div>
-                                    <div class="attachment-size">2.4 MB</div>
-                                </div>
-                            </div>
-                            <button class="attachment-download" onclick="downloadFile('Exercices_Page45.jpg')">
-                                <i class="fas fa-download"></i>
-                                Télécharger
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="devoir-info">
-                    <div class="devoir-info-item">
-                        <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
-                        <span>À rendre le 16/02/2024</span>
-                    </div>
-                    <div class="devoir-info-item">
-                        <i class="fas fa-clock" style="color: #06b6d4;"></i>
-                        <span>Il reste 6 jours</span>
-                    </div>
-                </div>
-                <div class="devoir-actions">
-                    <button class="devoir-action-btn action-rendre" data-devoir="Exercices équations">
-                        <i class="fas fa-upload"></i> Rendre le devoir
-                    </button>
-                    <button class="devoir-action-btn action-voir">
-                        <i class="fas fa-eye"></i> Voir les détails
-                    </button>
-                </div>
-            </div>
+            const jourTexte = devoir.jours_restants > 1 ? 'jours' : 'jour';
+            const jourCouleur = devoir.jours_restants <= 2 ? '#ef4444' : '#06b6d4';
             
-            <!-- Devoir 3 -->
-            <div class="devoir-card">
-                <div class="devoir-header-main">
-                    <div>
-                        <div class="devoir-title">Analyse de texte</div>
-                        <div class="devoir-matiere">Français - Analyse</div>
-                    </div>
-                    <div class="devoir-status status-en-cours">À rendre</div>
-                </div>
-                <div class="devoir-description">
-                    <p>Analyser le texte de Victor Hugo "Les Misérables" en vous concentrant sur les thèmes sociaux et la critique de la société.</p>
-                </div>
-                
-                <!-- Fichiers joints -->
-                <div class="devoir-attachments">
-                    <div class="attachment-title">
-                        <i class="fas fa-paperclip"></i>
-                        Fichiers joints
-                    </div>
-                    <div class="attachment-list">
-                        <div class="attachment-item">
-                            <div class="attachment-info">
-                                <div class="attachment-icon pdf">
-                                    <i class="fas fa-file-pdf"></i>
-                                </div>
-                                <div class="attachment-details">
-                                    <div class="attachment-name">Extrait_LesMiserables.pdf</div>
-                                    <div class="attachment-size">980 KB</div>
-                                </div>
-                            </div>
-                            <button class="attachment-download" onclick="downloadFile('Extrait_LesMiserables.pdf')">
-                                <i class="fas fa-download"></i>
-                                Télécharger
-                            </button>
-                        </div>
-                        <div class="attachment-item">
-                            <div class="attachment-info">
-                                <div class="attachment-icon doc">
-                                    <i class="fas fa-file-word"></i>
-                                </div>
-                                <div class="attachment-details">
-                                    <div class="attachment-name">Guide_Analyse.docx</div>
-                                    <div class="attachment-size">650 KB</div>
-                                </div>
-                            </div>
-                            <button class="attachment-download" onclick="downloadFile('Guide_Analyse.docx')">
-                                <i class="fas fa-download"></i>
-                                Télécharger
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
+            infoSupp = `
                 <div class="devoir-info">
                     <div class="devoir-info-item">
                         <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
-                        <span>À rendre le 18/02/2024</span>
+                        <span>À rendre le ${devoir.date_limite}</span>
                     </div>
                     <div class="devoir-info-item">
-                        <i class="fas fa-clock" style="color: #06b6d4;"></i>
-                        <span>Il reste 8 jours</span>
+                        <i class="fas fa-clock" style="color: ${jourCouleur};"></i>
+                        <span>${devoir.est_en_retard ? 'En retard' : `Il reste ${devoir.jours_restants} ${jourTexte}`}</span>
                     </div>
                 </div>
+            `;
+            
+            actions = `
                 <div class="devoir-actions">
-                    <button class="devoir-action-btn action-rendre" data-devoir="Analyse de texte">
+                    <button class="devoir-action-btn action-rendre" data-devoir-id="${devoir.id_devoir}">
                         <i class="fas fa-upload"></i> Rendre le devoir
                     </button>
-                    <button class="devoir-action-btn action-voir">
-                        <i class="fas fa-eye"></i> Voir les détails
-                    </button>
                 </div>
-            </div>
-        </div>
-        
-        <!-- Section Devoirs rendus -->
-        <div class="filter-content" id="devoirs-rendus">
-            <div class="devoir-card">
-                <div class="devoir-header-main">
-                    <div>
-                        <div class="devoir-title">Problèmes de physique</div>
-                        <div class="devoir-matiere">Physique - Problèmes</div>
-                    </div>
-                    <div class="devoir-status status-rendu">Rendu</div>
-                </div>
-                <div class="devoir-description">
-                    <p>Résoudre les problèmes de mécanique page 78-80</p>
-                </div>
+            `;
+        } else if (type === 'rendu') {
+            statutBadge = '<div class="devoir-status status-rendu">Rendu</div>';
+            
+            const modificationPossible = peutModifier(devoir.date_rendu);
+            
+            infoSupp = `
                 <div class="devoir-info">
                     <div class="devoir-info-item">
                         <i class="fas fa-calendar-check" style="color: #10b981;"></i>
-                        <span>Rendu le 10/02/2024</span>
+                        <span>Rendu le ${devoir.date_rendu}</span>
                     </div>
                     <div class="devoir-info-item">
                         <i class="fas fa-hourglass-half" style="color: #f59e0b;"></i>
                         <span>En attente de correction</span>
                     </div>
-                </div>
-                <div class="devoir-actions">
-                    <button class="devoir-action-btn action-voir">
-                        <i class="fas fa-eye"></i> Voir les détails
-                    </button>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Section Devoirs corrigés -->
-        <div class="filter-content" id="devoirs-corriges">
-            <div class="devoir-card">
-                <div class="devoir-header-main">
-                    <div>
-                        <div class="devoir-title">Commentaire de texte</div>
-                        <div class="devoir-matiere">Français - Commentaire</div>
+                    ${!modificationPossible ? `
+                    <div class="devoir-info-item">
+                        <i class="fas fa-lock" style="color: #ef4444;"></i>
+                        <span style="color: #ef4444;">Modification impossible (délai de 24h dépassé)</span>
                     </div>
-                    <div class="devoir-status status-corrige">Corrigé</div>
+                    ` : ''}
                 </div>
-                <div class="devoir-description">
-                    <p>Commentaire sur un extrait de "Madame Bovary"</p>
+            `;
+            
+            actions = `
+                <div class="devoir-actions">
+                    ${modificationPossible ? `
+                    <button class="devoir-action-btn action-modifier" 
+                            data-devoir-id="${devoir.id_devoir}" 
+                            data-id-rendre="${devoir.id_devoir_rendre}">
+                        <i class="fas fa-edit"></i> Modifier
+                    </button>
+                    ` : `
+                    <button class="devoir-action-btn" disabled style="opacity: 0.5; cursor: not-allowed;">
+                        <i class="fas fa-lock"></i> Modification impossible
+                    </button>
+                    `}
                 </div>
+            `;
+        } else if (type === 'corrige') {
+            statutBadge = '<div class="devoir-status status-corrige">Corrigé</div>';
+            
+            infoSupp = `
                 <div class="devoir-info">
                     <div class="devoir-info-item">
                         <i class="fas fa-calendar-check" style="color: #10b981;"></i>
-                        <span>Corrigé le 08/02/2024</span>
+                        <span>Corrigé le ${devoir.date_rendu}</span>
                     </div>
                     <div class="devoir-info-item">
                         <i class="fas fa-star" style="color: #f59e0b;"></i>
-                        <span>Note: 16/20</span>
+                        <span>Note: ${devoir.note_obtenue}/${devoir.note_max}</span>
                     </div>
                 </div>
+            `;
+            
+            actions = `
                 <div class="devoir-actions">
                     <button class="devoir-action-btn action-voir">
                         <i class="fas fa-eye"></i> Voir la correction
                     </button>
                 </div>
+            `;
+        }
+        
+        // CORRECTION: Créer deux sections distinctes pour les fichiers
+        let fichierSection = '';
+        
+        // Section 1: Fichiers d'énoncé du professeur (toujours affichés)
+        if (devoir.fichier_enonce) {
+            const fichiers = devoir.fichier_enonce.split(',');
+            fichierSection += `
+                <div class="devoir-attachments">
+                    <div class="attachment-title">
+                        <i class="fas fa-paperclip"></i>
+                        Fichiers d'énoncé
+                    </div>
+                    <div class="attachment-list">
+                        ${fichiers.map(fichier => creerFichierJoint(fichier.trim(), 'enonce')).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Section 2: Fichier rendu par l'élève (seulement pour rendus et corrigés)
+        if ((type === 'rendu' || type === 'corrige') && devoir.fichier_rendu) {
+            fichierSection += `
+                <div class="devoir-attachments" style="margin-top: 12px;">
+                    <div class="attachment-title">
+                        <i class="fas fa-file-upload"></i>
+                        Votre devoir rendu
+                    </div>
+                    <div class="attachment-list">
+                        ${creerFichierJoint(devoir.fichier_rendu, 'rendu')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        card.innerHTML = `
+            <div class="devoir-header-main">
+                <div>
+                    <div class="devoir-title">${htmlEscape(devoir.titre_devoir)}</div>
+                    <div class="devoir-matiere">${htmlEscape(devoir.nom_matiere)} - ${devoir.type_devoir_text}</div>
+                </div>
+                ${statutBadge}
             </div>
-        </div>
-    </main>
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Gestion du menu hamburger
-        const hamburger = document.getElementById('hamburger');
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('overlay');
+            <div class="devoir-description">
+                <p>${htmlEscape(devoir.description_devoir || 'Aucune description')}</p>
+            </div>
+            ${fichierSection}
+            ${infoSupp}
+            ${actions}
+        `;
         
-        hamburger.addEventListener('click', () => {
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
-        });
-        
-        overlay.addEventListener('click', () => {
-            sidebar.classList.remove('active');
-            overlay.classList.remove('active');
-            notificationPopup.classList.remove('active');
-            rendreDevoirPopup.classList.remove('active');
-        });
-        
-        // Theme Toggle
-        const themeToggle = document.getElementById('themeToggle');
-        const themeIcon = document.getElementById('themeIcon');
-        const body = document.body;
-        const currentTheme = localStorage.getItem('theme') || 'light';
-        if (currentTheme === 'dark') {
-            body.classList.add('dark-mode');
-            themeIcon.className = 'fas fa-sun';
-        }
-        themeToggle.addEventListener('click', () => {
-            body.classList.toggle('dark-mode');
-            if (body.classList.contains('dark-mode')) {
-                themeIcon.className = 'fas fa-sun';
-                localStorage.setItem('theme', 'dark');
-            } else {
-                themeIcon.className = 'fas fa-moon';
-                localStorage.setItem('theme', 'light');
+        // Attacher les événements APRÈS l'insertion dans le DOM
+        setTimeout(() => {
+            const btnRendre = card.querySelector('.action-rendre');
+            const btnModifier = card.querySelector('.action-modifier');
+            
+            if (btnRendre) {
+                btnRendre.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log('Bouton Rendre cliqué pour devoir:', devoir.id_devoir);
+                    ouvrirPopupRendre(devoir, false, null);
+                });
             }
-        });
-        
-        // Notification Popup
-        const notificationBtn = document.getElementById('notificationBtn');
-        const notificationPopup = document.getElementById('notificationPopup');
-        notificationBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            notificationPopup.classList.toggle('active');
-        });
-        document.addEventListener('click', (e) => {
-            if (!notificationPopup.contains(e.target) && !notificationBtn.contains(e.target)) {
-                notificationPopup.classList.remove('active');
+            
+            if (btnModifier) {
+                btnModifier.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const idRendre = this.getAttribute('data-id-rendre');
+                    console.log('Bouton Modifier cliqué pour devoir:', devoir.id_devoir, 'ID Rendre:', idRendre);
+                    ouvrirPopupRendre(devoir, true, idRendre);
+                });
             }
-        });
-        
-        // Gestion des filtres de devoirs
-        const filterTabs = document.querySelectorAll('.filter-tab');
-        const filterContents = document.querySelectorAll('.filter-content');
-        
-        filterTabs.forEach(tab => {
-            tab.addEventListener('click', () => {
-                filterTabs.forEach(t => t.classList.remove('active'));
-                filterContents.forEach(c => c.classList.remove('active'));
-                tab.classList.add('active');
-                const filterId = tab.getAttribute('data-filter');
-                document.getElementById(`devoirs-${filterId}`).classList.add('active');
+            
+            // NOUVEAU: Attacher les événements de téléchargement pour TOUS les fichiers
+            const btnsTelecharger = card.querySelectorAll('.attachment-download');
+            btnsTelecharger.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const fichierPath = this.getAttribute('data-fichier');
+                    const fichierNom = this.getAttribute('data-nom');
+                    console.log('Téléchargement du fichier:', fichierPath);
+                    telechargerFichier(fichierPath, fichierNom);
+                });
             });
-        });
+        }, 100);
         
-        // Fonction de téléchargement simulée
-        function downloadFile(filename) {
-            alert(`Téléchargement de ${filename} en cours...`);
-            // En production, vous ajouteriez ici la logique réelle de téléchargement
+        return card;
+    }
+    
+    // ========================================
+    // FONCTION: CRÉER FICHIER JOINT (CORRIGÉE)
+    // ========================================
+    function creerFichierJoint(fichier, typeDoc = 'enonce') {
+        if (!fichier || fichier.trim() === '') {
+            console.warn('Fichier vide ou invalide');
+            return '';
         }
         
-        // Gestion du popup pour rendre un devoir
-        const rendreDevoirPopup = document.getElementById('rendreDevoirPopup');
-        const rendreDevoirClose = document.getElementById('rendreDevoirClose');
-        const rendreDevoirCancel = document.getElementById('rendreDevoirCancel');
-        const rendreDevoirSubmit = document.getElementById('rendreDevoirSubmit');
-        const devoirPopupTitle = document.getElementById('devoirPopupTitle');
-        const uploadZone = document.getElementById('uploadZone');
-        const fileInput = document.getElementById('fileInput');
-        const fileList = document.getElementById('fileList');
+        const fichierClean = fichier.trim();
+        const extension = fichierClean.split('.').pop().toLowerCase();
+        let iconClass = 'fas fa-file-alt';
+        let iconType = 'pdf';
         
-        let selectedFiles = [];
+        if (['pdf'].includes(extension)) {
+            iconClass = 'fas fa-file-pdf';
+            iconType = 'pdf';
+        } else if (['doc', 'docx'].includes(extension)) {
+            iconClass = 'fas fa-file-word';
+            iconType = 'doc';
+        } else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
+            iconClass = 'fas fa-file-image';
+            iconType = 'image';
+        }
+        
+        const fileName = fichierClean.split('/').pop();
+        
+        // Couleur différente selon le type
+        const bgColor = typeDoc === 'rendu' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(79, 124, 255, 0.1)';
+        const borderColor = typeDoc === 'rendu' ? '#10b981' : '#4F7CFF';
+        
+        // Créer un ID unique pour éviter les conflits
+        const uniqueId = 'file_' + Math.random().toString(36).substr(2, 9);
+        
+        return `
+            <div class="attachment-item" style="background: ${bgColor}; border-left: 3px solid ${borderColor};">
+                <div class="attachment-info">
+                    <div class="attachment-icon ${iconType}">
+                        <i class="${iconClass}"></i>
+                    </div>
+                    <div class="attachment-details">
+                        <div class="attachment-name">${htmlEscape(fileName)}</div>
+                        <div class="attachment-type" style="font-size: 11px; color: #999; margin-top: 2px;">
+                            ${typeDoc === 'rendu' ? 'Fichier rendu' : 'Fichier d\'énoncé'} • ${extension.toUpperCase()}
+                        </div>
+                    </div>
+                </div>
+                <button class="attachment-download" id="${uniqueId}" data-fichier="${htmlEscape(fichierClean)}" data-nom="${htmlEscape(fileName)}">
+                    <i class="fas fa-download"></i>
+                    Télécharger
+                </button>
+            </div>
+        `;
+    }
+    
+    // ========================================
+    // FONCTION: OUVRIR POPUP RENDRE/MODIFIER
+    // ========================================
+    function ouvrirPopupRendre(devoir, estModification = false, idDevoirRendre = null) {
+        console.log('=== OUVERTURE POPUP ===');
+        console.log('Devoir:', devoir);
+        console.log('Est modification:', estModification);
+        console.log('ID Devoir Rendre:', idDevoirRendre);
+        
+        // Stocker les données globalement
+        devoirActuel = devoir;
+        modeModification = estModification;
+        idDevoirRendreModification = idDevoirRendre;
+        
+        // Mettre à jour le titre
+        if (devoirPopupTitle) {
+            devoirPopupTitle.textContent = devoir.titre_devoir;
+        }
+        
+        const devoirPopupMatiere = document.getElementById('devoirPopupMatiere');
+        if (devoirPopupMatiere) {
+            devoirPopupMatiere.textContent = `${devoir.nom_matiere} - ${devoir.type_devoir_text}`;
+        }
+        
+        // Réinitialiser le formulaire
+        resetFileUpload();
+        
+        // Supprimer l'ancien message de modification s'il existe
+        const oldModifMessage = document.getElementById('modificationInfo');
+        if (oldModifMessage) {
+            oldModifMessage.remove();
+        }
+        
+        // Configurer le bouton selon le mode
+        if (estModification && idDevoirRendre) {
+            console.log('Configuration pour MODIFICATION');
+            if (rendreDevoirSubmit) {
+                rendreDevoirSubmit.innerHTML = '<i class="fas fa-edit"></i> Modifier';
+                rendreDevoirSubmit.disabled = false;
+            }
+            
+            // Créer et afficher le message de modification
+            const modifMessage = document.createElement('div');
+            modifMessage.id = 'modificationInfo';
+            modifMessage.style.cssText = `
+                background: #fef3c7;
+                border-left: 4px solid #f59e0b;
+                padding: 12px 16px;
+                border-radius: 8px;
+                margin-bottom: 16px;
+                font-size: 14px;
+                color: #92400e;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            `;
+            modifMessage.innerHTML = `
+                <i class="fas fa-info-circle" style="color: #f59e0b;"></i>
+                <span>Vous modifiez un devoir déjà rendu. Le nouveau fichier remplacera l'ancien.</span>
+            `;
+            
+            const firstSection = document.querySelector('.rendre-devoir-section');
+            if (firstSection) {
+                firstSection.parentNode.insertBefore(modifMessage, firstSection);
+            }
+        } else {
+            console.log('Configuration pour NOUVELLE SOUMISSION');
+            if (rendreDevoirSubmit) {
+                rendreDevoirSubmit.innerHTML = '<i class="fas fa-check"></i> Soumettre';
+                rendreDevoirSubmit.disabled = false;
+            }
+        }
         
         // Ouvrir le popup
-        document.querySelectorAll('.action-rendre').forEach(button => {
-            button.addEventListener('click', function() {
-                const devoirName = this.getAttribute('data-devoir');
-                devoirPopupTitle.textContent = devoirName;
-                rendreDevoirPopup.classList.add('active');
-                overlay.classList.add('active');
-            });
-        });
+        if (rendreDevoirPopup) {
+            rendreDevoirPopup.classList.add('active');
+        }
+        if (overlay) {
+            overlay.classList.add('active');
+        }
         
-        // Fermer le popup
-        rendreDevoirClose.addEventListener('click', () => {
+        console.log('=== FIN OUVERTURE POPUP ===');
+    }
+    
+    // ========================================
+    // FONCTION: FERMER POPUP
+    // ========================================
+    function fermerPopupRendre() {
+        console.log('Fermeture du popup');
+        
+        if (rendreDevoirPopup) {
             rendreDevoirPopup.classList.remove('active');
+        }
+        if (overlay) {
             overlay.classList.remove('active');
-            resetFileUpload();
-        });
+        }
         
-        rendreDevoirCancel.addEventListener('click', () => {
-            rendreDevoirPopup.classList.remove('active');
-            overlay.classList.remove('active');
-            resetFileUpload();
-        });
+        resetFileUpload();
         
-        // Gestion du téléversement
-        uploadZone.addEventListener('click', () => {
-            fileInput.click();
-        });
+        // Réinitialiser les variables globales
+        devoirActuel = null;
+        modeModification = false;
+        idDevoirRendreModification = null;
+        
+        // Supprimer le message de modification
+        const modifMessage = document.getElementById('modificationInfo');
+        if (modifMessage) {
+            modifMessage.remove();
+        }
+        
+        // Réinitialiser le bouton
+        if (rendreDevoirSubmit) {
+            rendreDevoirSubmit.innerHTML = '<i class="fas fa-check"></i> Soumettre';
+            rendreDevoirSubmit.disabled = false;
+        }
+    }
+    
+    if (rendreDevoirClose) {
+        rendreDevoirClose.addEventListener('click', fermerPopupRendre);
+    }
+    if (rendreDevoirCancel) {
+        rendreDevoirCancel.addEventListener('click', fermerPopupRendre);
+    }
+    
+    // ========================================
+    // GESTION DE L'UPLOAD
+    // ========================================
+    if (uploadZone && fileInput) {
+        uploadZone.addEventListener('click', () => fileInput.click());
         
         uploadZone.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -1479,93 +1166,386 @@ checkUserType('eleve');
                 handleFileSelection(e.target.files);
             }
         });
-        
-        function handleFileSelection(files) {
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                if (file.size > 10 * 1024 * 1024) {
-                    alert(`Le fichier "${file.name}" est trop volumineux. Taille maximale : 10MB`);
-                    continue;
-                }
-                const allowedTypes = [
-                    'application/pdf',
-                    'application/msword',
-                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                    'image/jpeg',
-                    'image/jpg',
-                    'image/png'
-                ];
-                if (!allowedTypes.includes(file.type)) {
-                    alert(`Type de fichier non autorisé pour "${file.name}". Formats acceptés : PDF, DOC, DOCX, JPG, PNG`);
-                    continue;
-                }
-                selectedFiles.push(file);
-                updateFileList();
+    }
+    
+    function handleFileSelection(files) {
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            
+            if (file.size > 10 * 1024 * 1024) {
+                alert(`Le fichier "${file.name}" est trop volumineux. Taille maximale : 10MB`);
+                continue;
             }
-        }
-        
-        function updateFileList() {
-            fileList.innerHTML = '';
-            selectedFiles.forEach((file, index) => {
-                const fileItem = document.createElement('div');
-                fileItem.className = 'file-item';
-                const fileInfo = document.createElement('div');
-                fileInfo.className = 'file-info';
-                const fileIcon = document.createElement('div');
-                fileIcon.className = 'file-icon';
-                let iconClass = 'fas fa-file-alt';
-                if (file.type.includes('pdf')) iconClass = 'fas fa-file-pdf';
-                else if (file.type.includes('word') || file.type.includes('document')) iconClass = 'fas fa-file-word';
-                else if (file.type.includes('image')) iconClass = 'fas fa-file-image';
-                fileIcon.innerHTML = `<i class="${iconClass}"></i>`;
-                const fileName = document.createElement('div');
-                fileName.className = 'file-name';
-                fileName.textContent = file.name;
-                const fileRemove = document.createElement('div');
-                fileRemove.className = 'file-remove';
-                fileRemove.innerHTML = '<i class="fas fa-times"></i>';
-                fileRemove.addEventListener('click', () => {
-                    selectedFiles.splice(index, 1);
-                    updateFileList();
-                });
-                fileInfo.appendChild(fileIcon);
-                fileInfo.appendChild(fileName);
-                fileItem.appendChild(fileInfo);
-                fileItem.appendChild(fileRemove);
-                fileList.appendChild(fileItem);
-            });
-            if (selectedFiles.length > 0) {
-                fileList.style.display = 'block';
-            } else {
-                fileList.style.display = 'none';
+            
+            const allowedTypes = [
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'image/jpeg',
+                'image/jpg',
+                'image/png'
+            ];
+            
+            if (!allowedTypes.includes(file.type)) {
+                alert(`Type de fichier non autorisé pour "${file.name}"`);
+                continue;
             }
-        }
-        
-        function resetFileUpload() {
-            selectedFiles = [];
-            fileInput.value = '';
+            
+            selectedFiles.push(file);
             updateFileList();
-            document.getElementById('commentaireDevoir').value = '';
         }
+    }
+    
+    function updateFileList() {
+        if (!fileList) return;
         
-        // Soumission
-        rendreDevoirSubmit.addEventListener('click', () => {
+        fileList.innerHTML = '';
+        
+        selectedFiles.forEach((file, index) => {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            
+            const fileInfo = document.createElement('div');
+            fileInfo.className = 'file-info';
+            
+            const fileIcon = document.createElement('div');
+            fileIcon.className = 'file-icon';
+            
+            let iconClass = 'fas fa-file-alt';
+            if (file.type.includes('pdf')) iconClass = 'fas fa-file-pdf';
+            else if (file.type.includes('word') || file.type.includes('document')) iconClass = 'fas fa-file-word';
+            else if (file.type.includes('image')) iconClass = 'fas fa-file-image';
+            
+            fileIcon.innerHTML = `<i class="${iconClass}"></i>`;
+            
+            const fileName = document.createElement('div');
+            fileName.className = 'file-name';
+            fileName.textContent = file.name;
+            
+            const fileRemove = document.createElement('div');
+            fileRemove.className = 'file-remove';
+            fileRemove.innerHTML = '<i class="fas fa-times"></i>';
+            fileRemove.addEventListener('click', () => {
+                selectedFiles.splice(index, 1);
+                updateFileList();
+            });
+            
+            fileInfo.appendChild(fileIcon);
+            fileInfo.appendChild(fileName);
+            fileItem.appendChild(fileInfo);
+            fileItem.appendChild(fileRemove);
+            fileList.appendChild(fileItem);
+        });
+        
+        if (selectedFiles.length > 0) {
+            fileList.style.display = 'block';
+        } else {
+            fileList.style.display = 'none';
+        }
+    }
+    
+    function resetFileUpload() {
+        selectedFiles = [];
+        if (fileInput) {
+            fileInput.value = '';
+        }
+        updateFileList();
+    }
+    
+    // ========================================
+    // SOUMETTRE LE DEVOIR
+    // ========================================
+    if (rendreDevoirSubmit) {
+        rendreDevoirSubmit.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            console.log('=== SOUMISSION DEVOIR ===');
+            console.log('Devoir actuel:', devoirActuel);
+            console.log('Mode modification:', modeModification);
+            console.log('ID Devoir Rendre:', idDevoirRendreModification);
+            console.log('Fichiers sélectionnés:', selectedFiles.length);
+            
+            if (!devoirActuel) {
+                console.error('Aucun devoir actuel');
+                alert('Erreur: Aucun devoir sélectionné');
+                return;
+            }
+            
             if (selectedFiles.length === 0) {
                 alert('Veuillez sélectionner au moins un fichier à soumettre.');
                 return;
             }
-            alert('Devoir soumis avec succès !');
-            rendreDevoirPopup.classList.remove('active');
-            overlay.classList.remove('active');
-            resetFileUpload();
-        });
-        // Mark notifications as read
-        document.querySelector('.mark-read-btn').addEventListener('click', () => {
-            document.querySelectorAll('.notification-item.unread').forEach(item => {
-                item.classList.remove('unread');
+            
+            // Désactiver le bouton
+            rendreDevoirSubmit.disabled = true;
+            rendreDevoirSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi en cours...';
+            
+            // Créer le FormData
+            const formData = new FormData();
+            formData.append('action', 'soumettre_devoir');
+            formData.append('id_devoir', devoirActuel.id_devoir);
+            
+            if (modeModification && idDevoirRendreModification) {
+                formData.append('est_modification', '1');
+                formData.append('id_devoir_rendre', idDevoirRendreModification);
+                console.log('Ajout des paramètres de modification');
+            }
+            
+            if (selectedFiles.length > 0) {
+                formData.append('fichier', selectedFiles[0]);
+            }
+            
+            console.log('Envoi de la requête...');
+            
+            // Envoyer via AJAX
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Réponse reçue:', response.status);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Données reçues:', data);
+                
+                if (data.success) {
+                    console.log('Succès!');
+                    afficherSuccesDevoir(data.message, modeModification);
+                    fermerPopupRendre();
+                    
+                    setTimeout(() => {
+                        chargerDevoirs();
+                    }, 2000);
+                } else {
+                    console.error('Erreur:', data.message);
+                    alert(data.message || 'Erreur lors de la soumission');
+                    rendreDevoirSubmit.disabled = false;
+                    rendreDevoirSubmit.innerHTML = modeModification ? '<i class="fas fa-edit"></i> Modifier' : '<i class="fas fa-check"></i> Soumettre';
+                }
+            })
+            .catch(error => {
+                console.error('Erreur catch:', error);
+                alert('Erreur de connexion. Veuillez réessayer.');
+                rendreDevoirSubmit.disabled = false;
+                rendreDevoirSubmit.innerHTML = modeModification ? '<i class="fas fa-edit"></i> Modifier' : '<i class="fas fa-check"></i> Soumettre';
             });
-            document.querySelector('.notification-badge').textContent = '0';
         });
-    </script>
+    }
+    
+    // ========================================
+    // AFFICHER POPUP DE SUCCÈS
+    // ========================================
+    function afficherSuccesDevoir(message, estModification = false) {
+        let popup = document.getElementById('successDevoirPopup');
+        
+        if (!popup) {
+            const popupHTML = `
+                <div id="successDevoirPopup" class="response-popup">
+                    <div class="response-popup-content success">
+                        <div class="response-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3 class="response-title" id="successDevoirTitle">Devoir soumis !</h3>
+                        <p id="successDevoirMessage" class="response-message"></p>
+                        <div id="successDevoirWarning" class="response-warning" style="display: none; background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 8px; margin: 16px 0; color: #92400e;">
+                            <i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i>
+                            <span>Attention : Vous avez 24 heures pour modifier votre devoir après sa soumission.</span>
+                        </div>
+                        <div class="response-countdown">
+                            <i class="fas fa-sync-alt"></i>
+                            Actualisation dans <span id="devoirCountdown">2</span>s...
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', popupHTML);
+            popup = document.getElementById('successDevoirPopup');
+        }
+        
+        const titleElement = document.getElementById('successDevoirTitle');
+        const messageElement = document.getElementById('successDevoirMessage');
+        const warningElement = document.getElementById('successDevoirWarning');
+        const countdownElement = document.getElementById('devoirCountdown');
+        
+        titleElement.textContent = estModification ? 'Devoir modifié !' : 'Devoir soumis !';
+        messageElement.textContent = message;
+        
+        if (!estModification) {
+            warningElement.style.display = 'flex';
+        } else {
+            warningElement.style.display = 'none';
+        }
+        
+        popup.classList.add('active');
+        
+        let secondes = 4;
+        countdownElement.textContent = secondes;
+        
+        const interval = setInterval(() => {
+            secondes--;
+            countdownElement.textContent = secondes;
+            
+            if (secondes <= 0) {
+                clearInterval(interval);
+                popup.classList.remove('active');
+            }
+        }, 1000);
+    }
+    
+    // ========================================
+    // FONCTION HELPER: ÉCHAPPER HTML
+    // ========================================
+    function htmlEscape(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+    
+    // ========================================
+    // GESTION DES FILTRES
+    // ========================================
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const filterContents = document.querySelectorAll('.filter-content');
+    
+    filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            filterTabs.forEach(t => t.classList.remove('active'));
+            filterContents.forEach(c => c.classList.remove('active'));
+            tab.classList.add('active');
+            const filterId = tab.getAttribute('data-filter');
+            document.getElementById(`devoirs-${filterId}`).classList.add('active');
+        });
+    });
+});
+
+// ========================================
+// FONCTION GLOBALE: TÉLÉCHARGER FICHIER (TOTALEMENT CORRIGÉE)
+// ========================================
+function telechargerFichier(fichierPath, fichierNom = null) {
+    console.log('=== TÉLÉCHARGEMENT FICHIER ===');
+    console.log('Chemin:', fichierPath);
+    console.log('Nom:', fichierNom);
+    
+    if (!fichierPath) {
+        console.error('Chemin de fichier manquant');
+        alert('Erreur: Chemin de fichier manquant');
+        return;
+    }
+    
+    // Nettoyer le chemin
+    const cleanPath = fichierPath.trim();
+    
+    // Déterminer le nom du fichier
+    const fileName = fichierNom || cleanPath.split('/').pop();
+    
+    // Créer un élément <a> pour forcer le téléchargement
+    const link = document.createElement('a');
+    link.href = cleanPath;
+    link.download = fileName;
+    link.target = '_blank';
+    link.style.display = 'none';
+    
+    // Ajouter au DOM, cliquer, puis retirer
+    document.body.appendChild(link);
+    
+    // Petit délai pour s'assurer que le lien est dans le DOM
+    setTimeout(() => {
+        link.click();
+        
+        // Retirer après un petit délai
+        setTimeout(() => {
+            document.body.removeChild(link);
+            console.log('Téléchargement initié pour:', fileName);
+        }, 100);
+    }, 100);
+}
+
+// ========================================
+// GESTION DU THÈME
+// ========================================
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+const body = document.body;
+const currentTheme = localStorage.getItem('theme') || 'light';
+
+if (currentTheme === 'dark') {
+    body.classList.add('dark-mode');
+    if (themeIcon) themeIcon.className = 'fas fa-sun';
+}
+
+if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+        body.classList.toggle('dark-mode');
+        if (body.classList.contains('dark-mode')) {
+            if (themeIcon) themeIcon.className = 'fas fa-sun';
+            localStorage.setItem('theme', 'dark');
+        } else {
+            if (themeIcon) themeIcon.className = 'fas fa-moon';
+            localStorage.setItem('theme', 'light');
+        }
+    });
+}
+
+// ========================================
+// MENU HAMBURGER
+// ========================================
+const hamburger = document.getElementById('hamburger');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+
+if (hamburger && sidebar && overlay) {
+    hamburger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+    });
+    
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+        const notificationPopup = document.getElementById('notificationPopup');
+        const rendreDevoirPopup = document.getElementById('rendreDevoirPopup');
+        if (notificationPopup) notificationPopup.classList.remove('active');
+        if (rendreDevoirPopup) rendreDevoirPopup.classList.remove('active');
+    });
+}
+
+// ========================================
+// GESTION DES NOTIFICATIONS
+// ========================================
+const notificationBtn = document.getElementById('notificationBtn');
+const notificationPopup = document.getElementById('notificationPopup');
+
+if (notificationBtn && notificationPopup) {
+    notificationBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        notificationPopup.classList.toggle('active');
+    });
+    
+    document.addEventListener('click', (e) => {
+        if (!notificationPopup.contains(e.target) && !notificationBtn.contains(e.target)) {
+            notificationPopup.classList.remove('active');
+        }
+    });
+}
+
+// Marquer les notifications comme lues
+const markReadBtn = document.querySelector('.mark-read-btn');
+if (markReadBtn) {
+    markReadBtn.addEventListener('click', () => {
+        document.querySelectorAll('.notification-item.unread').forEach(item => {
+            item.classList.remove('unread');
+        });
+        const notificationBadge = document.querySelector('.notification-badge');
+        if (notificationBadge) {
+            notificationBadge.textContent = '0';
+        }
+    });
+}
+</script>
 </body>
 </html>
