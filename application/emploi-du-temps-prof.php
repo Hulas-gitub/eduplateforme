@@ -33,13 +33,17 @@ checkUserType('professeur');
                 <i class="fas fa-chart-line"></i>
                 <span>Tableau de bord</span>
             </a>
-            <a href="cours-eleve.php" class="menu-item">
+            <a href="cours-prof.php" class="menu-item">
                 <i class="fas fa-book-open"></i>
                 <span>Mes matières</span>
             </a>
-            <a href="devoirs-eleve.php" class="menu-item">
+            <a href="devoir-prof.php" class="menu-item">
                 <i class="fas fa-pencil"></i>
                 <span>Mes devoirs</span>
+            </a>
+             <a href="devoir_rendu.php" class="menu-item">
+               <i class="fas fa-book-open"></i>
+                <span>Devoirs rendus</span>
             </a>
             <a href="#" class="menu-item active">
                 <i class="fas fa-calendar-alt"></i>
@@ -56,8 +60,8 @@ checkUserType('professeur');
 </a>
     </aside>
  <?php require_once './comon/header.php'; ?>
-
-<div class="course-popup" id="coursePopup">
+ 
+ <div class="course-popup" id="coursePopup">
     <div class="course-popup-header">
         <div class="course-popup-title" id="popupCourseTitle">Détails du cours</div>
         <button class="course-popup-close" id="popupClose">
@@ -74,15 +78,17 @@ checkUserType('professeur');
                 <div class="course-popup-value" id="popupCourseName"></div>
             </div>
         </div>
+        
         <div class="course-popup-item">
-            <div class="course-popup-icon" style="background: #8b5cf6;">
+            <div class="course-popup-icon" style="background: #3b82f6;">
                 <i class="fas fa-graduation-cap"></i>
             </div>
             <div class="course-popup-info">
                 <div class="course-popup-label">Titre du cours</div>
-                <div class="course-popup-value" id="popupCourseTitle2"></div>
+                <div class="course-popup-value" id="popupCourseSubtitle"></div>
             </div>
         </div>
+
         <div class="course-popup-item">
             <div class="course-popup-icon" style="background: #8b5cf6;">
                 <i class="fas fa-user"></i>
@@ -92,6 +98,7 @@ checkUserType('professeur');
                 <div class="course-popup-value" id="popupCourseTeacher"></div>
             </div>
         </div>
+        
         <div class="course-popup-item">
             <div class="course-popup-icon" style="background: #06b6d4;">
                 <i class="fas fa-door-open"></i>
@@ -101,6 +108,7 @@ checkUserType('professeur');
                 <div class="course-popup-value" id="popupCourseRoom"></div>
             </div>
         </div>
+        
         <div class="course-popup-item">
             <div class="course-popup-icon" style="background: #f59e0b;">
                 <i class="fas fa-clock"></i>
@@ -110,6 +118,7 @@ checkUserType('professeur');
                 <div class="course-popup-value" id="popupCourseDuration"></div>
             </div>
         </div>
+        
         <div class="course-popup-item">
             <div class="course-popup-icon" style="background: #ef4444;">
                 <i class="fas fa-calendar-day"></i>
@@ -119,6 +128,7 @@ checkUserType('professeur');
                 <div class="course-popup-value" id="popupCourseTime"></div>
             </div>
         </div>
+        
         <div class="course-popup-item">
             <div class="course-popup-icon" style="background: #10b981;">
                 <i class="fas fa-layer-group"></i>
@@ -126,6 +136,16 @@ checkUserType('professeur');
             <div class="course-popup-info">
                 <div class="course-popup-label">Niveau</div>
                 <div class="course-popup-value" id="popupCourseNiveau"></div>
+            </div>
+        </div>
+
+        <div class="course-popup-item">
+            <div class="course-popup-icon" style="background: #ec4899;">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <div class="course-popup-info">
+                <div class="course-popup-label">Statut</div>
+                <div class="course-popup-value" id="popupCourseStatut"></div>
             </div>
         </div>
     </div>
@@ -216,6 +236,7 @@ async function loadEmploiDuTemps() {
             coursesData = data.courses;
             
             console.log(`Emploi du temps chargé: ${data.count} séance(s) pour ${data.user_type}`);
+            console.log('Données détaillées:', coursesData);
             
             // Masquer le spinner
             document.getElementById('loadingSpinner').style.display = 'none';
@@ -288,10 +309,13 @@ function createCourseBlock(course) {
     courseBlock.style.height = `${course.duration * CALENDAR_CONFIG.cellHeight - 4}px`;
     courseBlock.style.top = `${(course.startHour - CALENDAR_CONFIG.hours[0]) * CALENDAR_CONFIG.cellHeight}px`;
 
+    // Afficher le titre du cours s'il existe, sinon le nom de la matière
+    const displayTitle = course.title || course.name;
+
     courseBlock.innerHTML = `
-        <div class="course-name">${course.name}</div>
+        <div class="course-name">${displayTitle}</div>
         <div class="course-teacher">
-            <i class="fas fa-user"></i> ${course.teacher}
+            <i class="fas fa-layer-group"></i> ${course.niveau}
         </div>
         <div class="course-room">
             <i class="fas fa-map-marker-alt"></i> ${course.room}
@@ -305,28 +329,40 @@ function createCourseBlock(course) {
     return courseBlock;
 }
 
+function getStatutLabel(statut) {
+    const statutLabels = {
+        'planifié': '📅 Planifié',
+        'effectué': '✅ Effectué',
+        'annulé': '❌ Annulé',
+        'reporté': '🔄 Reporté'
+    };
+    return statutLabels[statut] || statut;
+}
+
 function showCourseDetails(course) {
     const endHour = course.startHour + course.duration;
     const popup = document.getElementById('coursePopup');
     const popupCourseIcon = document.getElementById('popupCourseIcon');
     const popupCourseName = document.getElementById('popupCourseName');
-    const popupCourseTitle2 = document.getElementById('popupCourseTitle2');
+    const popupCourseSubtitle = document.getElementById('popupCourseSubtitle');
     const popupCourseTeacher = document.getElementById('popupCourseTeacher');
     const popupCourseRoom = document.getElementById('popupCourseRoom');
     const popupCourseDuration = document.getElementById('popupCourseDuration');
     const popupCourseTime = document.getElementById('popupCourseTime');
     const popupCourseTitle = document.getElementById('popupCourseTitle');
     const popupCourseNiveau = document.getElementById('popupCourseNiveau');
+    const popupCourseStatut = document.getElementById('popupCourseStatut');
 
     // Utiliser la couleur dynamique du cours
     popupCourseIcon.style.background = course.color;
-    popupCourseTitle.textContent = course.name;
+    popupCourseTitle.textContent = course.title || course.name;
     popupCourseName.textContent = course.name;
-    popupCourseTitle2.textContent = course.title || 'Non défini';
+    popupCourseSubtitle.textContent = course.title || 'Non défini';
     popupCourseTeacher.textContent = course.teacher;
     popupCourseRoom.textContent = course.room;
     popupCourseDuration.textContent = `${course.duration} heure${course.duration > 1 ? 's' : ''}`;
     popupCourseNiveau.textContent = course.niveau || 'Non défini';
+    popupCourseStatut.textContent = getStatutLabel(course.statut);
 
     const startMinutes = Math.round((course.startHour % 1) * 60);
     const endMinutes = Math.round((endHour % 1) * 60);
@@ -413,19 +449,22 @@ function generateMobileSchedule(weekDates) {
                 const startMinutes = Math.round((course.startHour % 1) * 60);
                 const endMinutes = Math.round((endHour % 1) * 60);
 
+                const displayTitle = course.title || course.name;
+
                 courseItem.innerHTML = `
                     <div class="mobile-course-header">
                         <div class="mobile-course-time">
                             <div class="mobile-time-range">${Math.floor(course.startHour)}h${startMinutes.toString().padStart(2, '0')} - ${Math.floor(endHour)}h${endMinutes.toString().padStart(2, '0')}</div>
                         </div>
                         <div class="mobile-course-subject">
-                            <div class="mobile-subject-name">${course.name}</div>
+                            <div class="mobile-subject-name">${displayTitle}</div>
+                            <div class="mobile-course-niveau">${course.niveau}</div>
                         </div>
                     </div>
                     <div class="mobile-course-details">
                         <div class="mobile-detail-item">
-                            <i class="fas fa-user"></i>
-                            <span>${course.teacher}</span>
+                            <i class="fas fa-book"></i>
+                            <span>${course.name}</span>
                         </div>
                         <div class="mobile-detail-item">
                             <i class="fas fa-map-marker-alt"></i>
@@ -547,6 +586,6 @@ function initializeApp() {
 
 document.addEventListener('DOMContentLoaded', initializeApp);
 </script>
-   <script src="assets/javascript/logout.js"></script>
+<script src="assets/javascript/logout.js"></script>
 </body>
 </html>

@@ -1,0 +1,323 @@
+Architecture détaillée du système de gestion des devoirs pour professeurs
+Vue d'ensemble du système
+Le système de gestion des devoirs est conçu pour permettre aux professeurs de gérer efficacement les devoirs qu'ils assignent à leurs élèves, tout en respectant strictement leurs attributions pédagogiques (matières et niveaux d'étude). L'architecture repose sur une séparation claire entre la logique de récupération des données, l'affichage frontend, et la gestion des opérations CRUD via une API backend.
+1. Système de récupération des devoirs du professeur
+1.1 Logique de filtrage des devoirs
+Le système doit implémenter un mécanisme de filtrage intelligent qui récupère uniquement les devoirs pertinents pour le professeur connecté. Cette pertinence est déterminée par deux critères cumulatifs :
+Premier critère : Les matières du professeur
+Le système doit consulter la table prof_matiere qui établit la relation entre le professeur et les matières qu'il enseigne. Seuls les devoirs correspondant à ces matières doivent être récupérés. Cela garantit qu'un professeur de mathématiques ne verra pas les devoirs de français, par exemple.
+Deuxième critère : Les niveaux d'étude du professeur
+La table niveau_etude contient les niveaux de classe attribués au professeur (par exemple : 6ème, 5ème, Terminale, etc.). Le système doit croiser cette information avec les devoirs pour ne récupérer que ceux qui concernent les classes dont le professeur a la charge.
+Mécanisme de session
+L'identification du professeur se fait via sa session active. Lorsqu'un professeur se connecte au système, ses informations d'identification sont stockées en session, et c'est cette session qui sert de référence pour tous les filtrages ultérieurs.
+1.2 Jointures de tables nécessaires
+Pour obtenir les devoirs pertinents, le système doit effectuer des jointures complexes entre plusieurs tables :
+
+La table devoirs (table principale contenant tous les devoirs)
+La table prof_matiere (pour filtrer par matière)
+La table niveau_etude (pour filtrer par classe)
+Potentiellement une table des matières pour obtenir les noms complets
+Potentiellement une table des classes pour obtenir les libellés complets
+
+2. Gestion complète CRUD des devoirs
+2.1 Création de devoirs (Create)
+Formulaire d'ajout
+Le professeur accède à un formulaire qui lui permet de créer un nouveau devoir. Ce formulaire doit être intelligent et pré-remplir automatiquement certains champs pour simplifier la saisie :
+Champ "Classe" pré-rempli
+Le système récupère automatiquement depuis la table niveau_etude tous les niveaux attribués au professeur et les affiche dans un menu déroulant ou une liste de choix. Le professeur ne peut sélectionner que les classes qui lui sont attribuées, ce qui évite les erreurs d'attribution.
+Champ "Matière" pré-rempli
+De même, le système récupère depuis la table prof_matiere toutes les matières que le professeur enseigne et les propose dans le formulaire. Là encore, seules les matières du professeur sont disponibles.
+Champ "Type de devoir"
+Le professeur peut sélectionner parmi plusieurs types de devoirs :
+
+Devoir maison
+Exercice maison
+Devoir de recherche
+Autre type de devoir maison
+
+Champs supplémentaires
+
+Titre du devoir
+Description ou consignes
+Date limite de rendu
+Upload de fichier(s) : les fichiers téléchargés sont stockés dans le répertoire ../upload/devoir_a_faire
+
+Processus de soumission
+Lorsque le professeur soumet le formulaire, les données sont envoyées à la route API /config/devoir_prof.php avec une action "ajouter". Le système enregistre le devoir dans la base de données, gère l'upload du fichier, et retourne un message de succès ou d'erreur.
+2.2 Modification de devoirs (Update)
+Sélection du devoir à modifier
+Le professeur peut cliquer sur un bouton "Modifier" associé à un devoir existant. Cela charge les informations actuelles du devoir dans un formulaire de modification (qui peut être le même formulaire que celui d'ajout, mais en mode édition).
+Pré-remplissage avec les données existantes
+Tous les champs du formulaire sont pré-remplis avec les valeurs actuelles du devoir :
+
+Classe sélectionnée
+Matière sélectionnée
+Type de devoir
+Titre, description, date limite
+Fichier actuel (avec possibilité de le conserver ou de le remplacer)
+
+Processus de mise à jour
+Les modifications sont envoyées à la route API avec une action "modifier" et l'identifiant du devoir. Le système met à jour les informations dans la base de données, gère le remplacement éventuel du fichier, et rafraîchit l'affichage.
+2.3 Suppression de devoirs (Delete)
+Confirmation avant suppression
+Lorsque le professeur clique sur le bouton "Supprimer" d'un devoir, le système affiche un toast de confirmation pour éviter les suppressions accidentelles. Ce toast doit clairement indiquer que l'action est irréversible.
+Processus de suppression
+Si le professeur confirme, une requête est envoyée à la route API avec une action "supprimer" et l'identifiant du devoir. Le système supprime l'enregistrement de la base de données, supprime également le fichier associé du répertoire ../upload/devoir_a_faire, et affiche un toast de succès.
+2.4 Lecture et affichage (Read)
+Affichage de la liste des devoirs
+Le fichier get_devoir.php, placé en haut de la page principale, récupère tous les devoirs du professeur (selon les critères de filtrage expliqués précédemment) et les prépare pour l'affichage.
+Informations affichées pour chaque devoir
+
+Titre du devoir
+Matière concernée
+Classe concernée
+Type de devoir
+Date limite de rendu
+Date de création
+Fichier joint (avec bouton de téléchargement)
+Boutons d'actions (Modifier, Supprimer)
+
+Filtrage par type de devoir
+L'interface permet au professeur de filtrer l'affichage par type de devoir (Devoir maison, Exercice maison, Devoir de recherche, Autre). Ce filtrage peut être fait côté serveur ou côté client avec JavaScript.
+3. Consultation des devoirs rendus par les élèves
+3.1 Nouvelle section d'affichage
+Emplacement dans l'interface
+Puisque le code HTML frontend actuel ne comporte pas d'espace dédié pour afficher les devoirs rendus par les élèves, il faut créer une nouvelle section juste après la section qui affiche les devoirs créés par le professeur.
+Structure de la section
+Cette section doit comporter :
+
+Un titre clair (par exemple "Devoirs rendus par mes élèves")
+Un système de filtrage par classe (niveau d'étude)
+L'affichage des devoirs rendus avec les informations pertinentes
+
+3.2 Récupération des devoirs rendus
+Table des devoirs rendus
+Le système doit récupérer les devoirs rendus depuis une table (probablement nommée devoirs_rendus ou similaire) qui contient les soumissions des élèves.
+Double filtrage obligatoire
+Tout comme pour les devoirs créés, le système doit appliquer un double filtrage :
+Filtrage par niveau d'étude
+Seuls les devoirs rendus par des élèves des classes attribuées au professeur sont récupérés. Un professeur de 6ème ne verra pas les devoirs rendus par des élèves de Terminale, à moins qu'il n'enseigne aussi en Terminale.
+Filtrage par matière
+Seuls les devoirs correspondant aux matières du professeur sont affichés. Cela évite qu'un professeur de mathématiques voie les devoirs de français rendus par ses élèves.
+3.3 Filtrage JavaScript par classe
+Mécanisme de filtrage côté client
+Une fois que tous les devoirs rendus pertinents sont chargés sur la page, un système de filtrage JavaScript permet au professeur de sélectionner une classe spécifique pour n'afficher que les devoirs rendus par les élèves de cette classe.
+Avantages de ce système
+
+Aucun rechargement de page nécessaire
+Navigation fluide entre les différentes classes
+Rapidité d'affichage puisque toutes les données sont déjà en mémoire
+
+Fonctionnement
+Des boutons ou un menu déroulant permettent de sélectionner une classe. Lorsqu'une classe est sélectionnée, JavaScript masque dynamiquement tous les devoirs rendus qui ne correspondent pas à cette classe et affiche uniquement ceux qui correspondent.
+3.4 Informations affichées pour les devoirs rendus
+Pour chaque devoir rendu, le système doit afficher :
+
+Nom et prénom de l'élève
+Classe de l'élève
+Titre du devoir rendu
+Matière concernée
+Date de rendu
+Fichier soumis par l'élève (avec bouton de téléchargement)
+Éventuellement : commentaire de l'élève
+Statut : rendu à temps / en retard
+
+4. Gestion des interactions utilisateur et expérience utilisateur
+4.1 Système de notifications Toast
+Messages de succès
+Après chaque action réussie (ajout, modification, suppression d'un devoir), un toast de succès s'affiche brièvement en haut ou en bas de l'écran avec un message confirmant l'action. Par exemple : "Devoir ajouté avec succès", "Devoir modifié avec succès", "Devoir supprimé avec succès".
+Messages d'erreur
+Si une action échoue (problème de connexion à la base de données, fichier trop volumineux, champ obligatoire manquant), un toast d'erreur s'affiche avec un message explicite permettant au professeur de comprendre le problème. Par exemple : "Erreur : le fichier est trop volumineux", "Erreur : veuillez remplir tous les champs obligatoires".
+Toast de confirmation
+Avant toute action irréversible comme la suppression d'un devoir, un toast de confirmation demande au professeur de confirmer son action. Ce toast doit comporter deux boutons : "Confirmer" et "Annuler".
+4.2 Rafraîchissement automatique de l'interface
+Mise à jour sans rechargement complet
+Après chaque action CRUD (ajout, modification, suppression), le système rafraîchit automatiquement la liste des devoirs affichés sans recharger toute la page. Cela peut être fait :
+
+Soit en rechargeant uniquement la section concernée via AJAX
+Soit en manipulant le DOM JavaScript pour ajouter, modifier ou supprimer les éléments affichés
+
+Avantages
+
+Expérience utilisateur fluide
+Pas de perte de contexte (scroll, filtres appliqués)
+Feedback immédiat des actions effectuées
+
+4.3 Téléchargement des fichiers
+Fichiers des devoirs créés
+Chaque devoir créé par le professeur peut comporter un fichier joint (énoncé, document de référence, etc.). Un bouton "Télécharger" ou une icône permet au professeur de télécharger à nouveau ce fichier s'il en a besoin.
+Fichiers des devoirs rendus
+De même, les devoirs soumis par les élèves comportent des fichiers que le professeur doit pouvoir télécharger pour les corriger. Un système de téléchargement sécurisé doit être mis en place pour garantir que le professeur ne peut télécharger que les fichiers des devoirs de ses élèves.
+5. Architecture technique des fichiers
+5.1 Fichier get_devoir.php
+Emplacement et rôle
+Ce fichier est placé en haut de la page principale (probablement via un include ou require PHP). Il s'exécute avant l'affichage du HTML et prépare toutes les données nécessaires.
+Responsabilités du fichier
+
+Vérifier que le professeur est bien connecté (vérification de session)
+Récupérer l'identifiant du professeur depuis la session
+Interroger la base de données pour récupérer :
+
+Les matières du professeur (depuis prof_matiere)
+Les niveaux d'étude du professeur (depuis niveau_etude)
+Les devoirs créés par le professeur (avec les jointures nécessaires)
+Les devoirs rendus par ses élèves (avec les jointures nécessaires)
+
+
+Préparer les données dans des variables PHP (tableaux) qui seront utilisées dans le HTML
+Gérer les erreurs de connexion à la base de données
+
+Format de sortie
+Les données sont structurées dans des variables PHP (généralement des tableaux associatifs) qui peuvent être facilement parcourues dans le code HTML avec des boucles foreach.
+5.2 Fichier /config/devoir_prof.php
+Emplacement et rôle
+Ce fichier agit comme une route API RESTful. Il est placé dans le dossier /config/ et ne génère pas de HTML, uniquement des réponses JSON.
+Responsabilités du fichier
+
+Recevoir les requêtes AJAX depuis le frontend
+Identifier l'action demandée (ajouter, modifier, supprimer) via un paramètre de la requête
+Valider les données reçues (vérification des champs obligatoires, sécurité)
+Vérifier les permissions (le professeur a-t-il le droit d'effectuer cette action ?)
+Effectuer l'opération demandée sur la base de données :
+
+Action "ajouter" : Insérer un nouveau devoir dans la table devoirs, gérer l'upload du fichier
+Action "modifier" : Mettre à jour un devoir existant, gérer le remplacement du fichier si nécessaire
+Action "supprimer" : Supprimer le devoir de la base de données, supprimer le fichier associé
+
+
+Retourner une réponse JSON avec :
+
+Un statut (succès ou erreur)
+Un message descriptif
+Éventuellement des données supplémentaires
+
+
+
+Gestion de l'upload de fichiers
+Ce fichier gère également l'upload des fichiers dans le répertoire ../upload/devoir_a_faire/. Il doit :
+
+Vérifier que le fichier uploadé est valide (taille, type)
+Générer un nom de fichier unique pour éviter les écrasements
+Déplacer le fichier vers le répertoire de destination
+Enregistrer le chemin du fichier dans la base de données
+
+Sécurité
+Le fichier doit implémenter plusieurs mesures de sécurité :
+
+Vérification de la session du professeur
+Validation et sanitisation de toutes les données entrantes
+Protection contre les injections SQL (utilisation de requêtes préparées)
+Vérification que le professeur modifie/supprime uniquement ses propres devoirs
+Validation des types de fichiers uploadés
+
+6. Flux de données et interactions
+6.1 Flux de chargement initial de la page
+
+L'utilisateur (professeur) se connecte et accède à la page de gestion des devoirs
+Le fichier get_devoir.php s'exécute en premier
+Il récupère toutes les données nécessaires depuis la base de données
+Le HTML est généré avec les données PHP intégrées
+La page s'affiche avec :
+
+La liste des devoirs créés par le professeur
+La nouvelle section des devoirs rendus par les élèves
+Les formulaires d'ajout/modification pré-remplis avec les matières et classes du professeur
+
+
+
+6.2 Flux d'ajout d'un devoir
+
+Le professeur remplit le formulaire d'ajout (champs pré-remplis : classe, matière)
+Il sélectionne un fichier et clique sur "Ajouter"
+JavaScript intercepte la soumission du formulaire
+Une requête AJAX est envoyée à /config/devoir_prof.php avec l'action "ajouter"
+Le fichier PHP traite la requête, enregistre le devoir et le fichier
+Une réponse JSON est renvoyée (succès ou erreur)
+JavaScript affiche un toast avec le message approprié
+Si succès : la liste des devoirs est rafraîchie automatiquement
+Le formulaire est réinitialisé pour un nouvel ajout
+
+6.3 Flux de modification d'un devoir
+
+Le professeur clique sur le bouton "Modifier" d'un devoir
+JavaScript charge les données actuelles du devoir dans le formulaire
+Le professeur modifie les champs souhaités
+Il clique sur "Enregistrer les modifications"
+Une requête AJAX est envoyée à /config/devoir_prof.php avec l'action "modifier" et l'ID du devoir
+Le fichier PHP traite la requête et met à jour la base de données
+Une réponse JSON est renvoyée
+JavaScript affiche un toast de confirmation
+L'affichage du devoir modifié est mis à jour dynamiquement
+
+6.4 Flux de suppression d'un devoir
+
+Le professeur clique sur le bouton "Supprimer" d'un devoir
+Un toast de confirmation s'affiche avec les boutons "Confirmer" et "Annuler"
+Si le professeur clique sur "Annuler" : le toast se ferme, rien ne se passe
+Si le professeur clique sur "Confirmer" :
+
+Une requête AJAX est envoyée à /config/devoir_prof.php avec l'action "supprimer" et l'ID du devoir
+Le fichier PHP supprime le devoir de la base et le fichier du serveur
+Une réponse JSON est renvoyée
+JavaScript affiche un toast de succès
+Le devoir disparaît de l'affichage
+
+
+
+6.5 Flux de filtrage des devoirs rendus
+
+Le professeur accède à la section des devoirs rendus
+Tous les devoirs rendus pertinents sont déjà chargés sur la page
+Le professeur clique sur un bouton de filtre (par exemple "6ème A")
+JavaScript parcourt tous les éléments de devoirs rendus affichés
+Il masque ceux qui ne correspondent pas à la classe sélectionnée
+Il affiche uniquement ceux qui correspondent
+Le compteur est mis à jour (par exemple "15 devoirs rendus en 6ème A")
+Aucune requête serveur n'est nécessaire, tout se passe côté client
+
+7. Considérations de sécurité
+7.1 Contrôle d'accès
+Le système doit garantir qu'un professeur ne peut accéder qu'à ses propres données :
+
+Vérification systématique de la session active
+Validation que les devoirs consultés/modifiés/supprimés appartiennent bien au professeur
+Validation que les devoirs rendus consultés proviennent bien d'élèves des classes du professeur
+
+7.2 Validation des données
+Toutes les données entrantes doivent être validées :
+
+Côté client (JavaScript) pour l'expérience utilisateur
+Côté serveur (PHP) pour la sécurité réelle
+Vérification des types de données, des formats, des longueurs
+
+7.3 Gestion des fichiers
+Les fichiers uploadés présentent des risques de sécurité :
+
+Validation du type MIME réel du fichier
+Limitation de la taille des fichiers
+Génération de noms de fichiers uniques et sécurisés
+Stockage en dehors du répertoire web public si possible
+Contrôle d'accès lors du téléchargement
+
+8. Avantages de cette architecture
+8.1 Séparation des responsabilités
+
+get_devoir.php : uniquement la récupération et la préparation des données
+/config/devoir_prof.php : uniquement les opérations CRUD
+Code HTML : uniquement l'affichage
+JavaScript : uniquement les interactions utilisateur
+
+8.2 Maintenabilité
+Chaque composant a une responsabilité claire, ce qui facilite la maintenance et les évolutions futures.
+8.3 Sécurité
+Le double filtrage (matières + niveaux d'étude) garantit que les professeurs ne voient que les données qui les concernent.
+8.4 Performance
+Le filtrage JavaScript côté client pour les devoirs rendus évite des requêtes serveur multiples et offre une navigation fluide.
+8.5 Expérience utilisateur
+
+Formulaires pré-remplis réduisent les erreurs
+Toasts informatifs guident l'utilisateur
+Rafraîchissement automatique sans rechargement complet
+Confirmations avant actions destructrices
+
+Voilà l'architecture complète et détaillée du système tel que je l'ai comprise. Le système est centré sur la notion de permissions et d'attributions pédagogiques, garantissant que chaque professeur ne gère que les devoirs et les élèves qui relèvent de sa responsabilité.

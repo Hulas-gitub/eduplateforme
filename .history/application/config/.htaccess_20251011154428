@@ -1,0 +1,20 @@
+# Protéger le dossier cours_prof/
+# Autoriser seulement certains types de fichiers
+
+# Désactiver l'exécution de scripts PHP
+php_flag engine off
+
+# Permettre l'accès aux fichiers autorisés uniquement
+<FilesMatch "\.(pdf|doc|docx|png|jpg|jpeg)$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>
+
+# Bloquer tous les autres types de fichiers
+<FilesMatch "^.*$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>
+
+# Désactiver le listage des répertoires
+Options -Indexes

@@ -46,36 +46,35 @@ try {
     
     if ($user_type === 'eleve') {
         // REQUÊTE POUR LES ÉLÈVES
-        // Récupérer uniquement les séances des matières auxquelles l'élève est inscrit et validées
+        // Récupérer uniquement les séances des matières auxquelles l'élève est inscrit
+        // Filtrées par son niveau d'étude
         $query = "
-            SELECT 
+            SELECT
                 s.id_seance,
                 s.jour_semaine,
                 s.heure_debut,
                 s.heure_fin,
                 s.salle,
-                s.statut as statut_seance,
-                c.id_cours,
-                c.titre_cours,
-                c.niveau_etude,
+                s.niveau_etude,
+                s.statut AS statut_seance,
                 m.id_matiere,
                 m.nom_matiere,
                 p.id_professeur,
-                CONCAT(p.prenom, ' ', p.nom) as nom_professeur,
-                i.statut_inscription
+                CONCAT(p.prenom, ' ', p.nom) AS nom_professeur,
+                i.statut_inscription,
+                e.niveau_etude AS niveau_eleve
             FROM inscription i
+            INNER JOIN eleve e ON i.id_eleve = e.id_eleve
             INNER JOIN matiere m ON i.id_matiere = m.id_matiere
-            INNER JOIN cours c ON c.id_matiere = m.id_matiere
-            INNER JOIN seances_cours s ON s.id_cours = c.id_cours
-            INNER JOIN professeur p ON c.id_professeur = p.id_professeur
+            INNER JOIN seances_cours s ON s.id_matiere = m.id_matiere 
+                AND s.niveau_etude = e.niveau_etude
+                AND s.statut IN ('planifié', 'effectué')
+            INNER JOIN professeur p ON s.id_professeur = p.id_professeur
             WHERE i.id_eleve = :user_id
-            AND i.statut_inscription = 'en_attente'
-            AND i.annee_scolaire = '2024-2025'
-            AND c.statut = 'publié'
-            AND c.annee_scolaire = '2024-2025'
-            AND s.statut IN ('planifié', 'effectué')
-            AND m.statut = 'active'
-            ORDER BY 
+                AND i.statut_inscription = 'en_attente'
+                AND i.annee_scolaire = '2025-2026'
+                AND m.statut = 'active'
+            ORDER BY
                 FIELD(s.jour_semaine, 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'),
                 s.heure_debut
         ";
@@ -86,7 +85,8 @@ try {
         
     } else if ($user_type === 'professeur') {
         // REQUÊTE POUR LES PROFESSEURS
-        // Récupérer toutes les séances des cours enseignés par le professeur
+        // Récupérer toutes les séances assignées au professeur
+        // Filtrées par ses matières et niveaux d'étude assignés
         $query = "
             SELECT 
                 s.id_seance,
@@ -94,23 +94,28 @@ try {
                 s.heure_debut,
                 s.heure_fin,
                 s.salle,
-                s.statut as statut_seance,
-                c.id_cours,
-                c.titre_cours,
-                c.niveau_etude,
+                s.niveau_etude,
+                s.statut AS statut_seance,
+                s.id_cours,
                 m.id_matiere,
                 m.nom_matiere,
                 p.id_professeur,
-                CONCAT(p.prenom, ' ', p.nom) as nom_professeur
+                CONCAT(p.prenom, ' ', p.nom) AS nom_professeur,
+                c.titre_cours
             FROM seances_cours s
-            INNER JOIN cours c ON s.id_cours = c.id_cours
-            INNER JOIN matiere m ON c.id_matiere = m.id_matiere
-            INNER JOIN professeur p ON c.id_professeur = p.id_professeur
-            WHERE c.id_professeur = :user_id
-            AND c.statut = 'publié'
-            AND c.annee_scolaire = '2024-2025'
-            AND s.statut IN ('planifié', 'effectué')
-            AND m.statut = 'active'
+            INNER JOIN professeur p ON s.id_professeur = p.id_professeur
+            INNER JOIN matiere m ON s.id_matiere = m.id_matiere
+            LEFT JOIN cours c ON s.id_cours = c.id_cours
+            INNER JOIN prof_matiere pm ON pm.id_professeur = p.id_professeur 
+                AND pm.id_matiere = m.id_matiere
+                AND pm.statut = 'actif'
+                AND pm.annee_scolaire = '2025-2026'
+            INNER JOIN niveau_etude ne ON ne.id_professeur = p.id_professeur 
+                AND ne.niveau_etude = s.niveau_etude
+                AND ne.statut = 'actif'
+            WHERE p.id_professeur = :user_id
+                AND s.statut IN ('planifié', 'effectué')
+                AND m.statut = 'active'
             ORDER BY 
                 FIELD(s.jour_semaine, 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'),
                 s.heure_debut
@@ -146,13 +151,13 @@ try {
         $coursesData[] = [
             'id' => (int)$seance['id_seance'],
             'name' => $seance['nom_matiere'],
-            'title' => $seance['titre_cours'],
-            'teacher' =>  $seance['nom_professeur'],
+            'title' => $seance['titre_cours'] ?? $seance['nom_matiere'],
+            'teacher' => $seance['nom_professeur'],
             'room' => $seance['salle'] ?? 'Non définie',
             'day' => $jourMap[$seance['jour_semaine']],
             'startHour' => $startHour,
             'duration' => round($duration, 2),
-            'color' => $color, // Couleur hexadécimale directe
+            'color' => $color,
             'niveau' => $seance['niveau_etude'],
             'statut' => $seance['statut_seance']
         ];

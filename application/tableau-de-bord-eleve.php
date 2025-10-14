@@ -337,7 +337,7 @@ $presence_json = json_encode($taux_presence, JSON_UNESCAPED_UNICODE);
 </a>
     </aside>
  <?php require_once './comon/header.php'; ?>
-    <?php require_once './comon/notification.php'; ?>
+    
     <!-- Main Content -->
     <main class="main-content" id="mainContent">
         <div class="page-header">
@@ -573,18 +573,13 @@ function hideTooltip() {
         overlay.addEventListener('click', () => {
             sidebar.classList.remove('active');
             overlay.classList.remove('active');
-            notificationPopup.classList.remove('active');
         });
         const notificationBtn = document.getElementById('notificationBtn');
-        const notificationPopup = document.getElementById('notificationPopup');
+   
         notificationBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            notificationPopup.classList.toggle('active');
         });
         document.addEventListener('click', (e) => {
-            if (!notificationPopup.contains(e.target) && !notificationBtn.contains(e.target)) {
-                notificationPopup.classList.remove('active');
-            }
         });
 
 

@@ -459,9 +459,7 @@ if (isset($_GET['action']) || $_SERVER['REQUEST_METHOD'] === 'POST') {
 </a>
     </aside>
    <?php require_once './comon/header.php'; ?>
-    <?php require_once './comon/notification.php'; ?>
    
- 
   <!-- Popup pour rendre un devoir -->
 <div class="rendre-devoir-popup" id="rendreDevoirPopup">
     <div class="rendre-devoir-header">
@@ -1507,31 +1505,11 @@ if (hamburger && sidebar && overlay) {
     overlay.addEventListener('click', () => {
         sidebar.classList.remove('active');
         overlay.classList.remove('active');
-        const notificationPopup = document.getElementById('notificationPopup');
         const rendreDevoirPopup = document.getElementById('rendreDevoirPopup');
-        if (notificationPopup) notificationPopup.classList.remove('active');
         if (rendreDevoirPopup) rendreDevoirPopup.classList.remove('active');
     });
 }
 
-// ========================================
-// GESTION DES NOTIFICATIONS
-// ========================================
-const notificationBtn = document.getElementById('notificationBtn');
-const notificationPopup = document.getElementById('notificationPopup');
-
-if (notificationBtn && notificationPopup) {
-    notificationBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        notificationPopup.classList.toggle('active');
-    });
-    
-    document.addEventListener('click', (e) => {
-        if (!notificationPopup.contains(e.target) && !notificationBtn.contains(e.target)) {
-            notificationPopup.classList.remove('active');
-        }
-    });
-}
 
 // Marquer les notifications comme lues
 const markReadBtn = document.querySelector('.mark-read-btn');

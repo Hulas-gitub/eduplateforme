@@ -1,0 +1,310 @@
+<?php
+// get_notifications.php - Fichier pour récupérer les notifications via AJAX
+require_once './cheksession.php';
+
+// Vérifier si l'utilisateur est connecté
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['user_type'])) {
+    echo json_encode(['success' => false, 'message' => 'Non authentifié']);
+    exit;
+}
+
+$userId = $_SESSION['user_id'];
+$userType = $_SESSION['user_type'];
+
+$notifications = [];
+
+try {
+    if ($userType === 'eleve') {
+        // NOTIFICATIONS POUR L'ÉLÈVE
+        
+        // 1. Nouveaux cours dans les matières auxquelles l'élève est inscrit
+        $sqlCours = "SELECT DISTINCT 
+                        c.id_cours,
+                        c.titre_cours,
+                        c.date_creation,
+                        m.nom_matiere,
+                        p.nom as prof_nom,
+                        p.prenom as prof_prenom
+                     FROM cours c
+                     INNER JOIN inscription i ON c.id_matiere = i.id_matiere
+                     INNER JOIN matiere m ON c.id_matiere = m.id_matiere
+                     INNER JOIN professeur p ON c.id_professeur = p.id_professeur
+                     WHERE i.id_eleve = ? 
+                     AND c.statut = 'publié'
+                     AND c.niveau_etude = (SELECT niveau_etude FROM eleve WHERE id_eleve = ?)
+                     AND DATEDIFF(NOW(), c.date_creation) <= 7
+                     ORDER BY c.date_creation DESC
+                     LIMIT 10";
+        
+        $stmtCours = $conn->prepare($sqlCours);
+        $stmtCours->bind_param("ii", $userId, $userId);
+        $stmtCours->execute();
+        $resultCours = $stmtCours->get_result();
+        
+        while ($row = $resultCours->fetch_assoc()) {
+            $timeAgo = getTimeAgo($row['date_creation']);
+            $notifications[] = [
+                'id' => 'cours_' . $row['id_cours'],
+                'type' => 'cours',
+                'icon' => 'fa-book',
+                'iconBg' => 'rgba(79, 124, 255, 0.1)',
+                'iconColor' => '#4F7CFF',
+                'title' => 'Nouveau cours disponible',
+                'message' => $row['nom_matiere'] . ' - ' . $row['titre_cours'],
+                'time' => $timeAgo,
+                'link' => 'cours-ele.php?id=' . $row['id_cours'],
+                'date' => $row['date_creation'],
+                'unread' => true
+            ];
+        }
+        
+        // 2. Nouveaux devoirs à faire
+        $sqlDevoirs = "SELECT DISTINCT 
+                          d.id_devoir,
+                          d.titre_devoir,
+                          d.date_creation,
+                          d.date_limite,
+                          m.nom_matiere,
+                          d.type_devoir
+                       FROM devoir d
+                       INNER JOIN inscription i ON d.id_matiere = i.id_matiere
+                       INNER JOIN matiere m ON d.id_matiere = m.id_matiere
+                       WHERE i.id_eleve = ? 
+                       AND d.statut = 'publié'
+                       AND d.niveau_etude = (SELECT niveau_etude FROM eleve WHERE id_eleve = ?)
+                       AND d.id_devoir NOT IN (
+                           SELECT id_devoir FROM devoirs_rendre WHERE id_eleve = ?
+                       )
+                       AND d.date_limite > NOW()
+                       ORDER BY d.date_creation DESC
+                       LIMIT 10";
+        
+        $stmtDevoirs = $conn->prepare($sqlDevoirs);
+        $stmtDevoirs->bind_param("iii", $userId, $userId, $userId);
+        $stmtDevoirs->execute();
+        $resultDevoirs = $stmtDevoirs->get_result();
+        
+        while ($row = $resultDevoirs->fetch_assoc()) {
+            $timeAgo = getTimeAgo($row['date_creation']);
+            
+            $notifications[] = [
+                'id' => 'devoir_' . $row['id_devoir'],
+                'type' => 'devoir',
+                'icon' => 'fa-clipboard-list',
+                'iconBg' => 'rgba(16, 185, 129, 0.1)',
+                'iconColor' => '#10b981',
+                'title' => 'Nouveau devoir disponible',
+                'message' => $row['nom_matiere'] . ' - ' . $row['titre_devoir'],
+                'time' => $timeAgo,
+                'link' => 'devoir-eleve.php?id=' . $row['id_devoir'],
+                'date' => $row['date_creation'],
+                'unread' => true
+            ];
+        }
+        
+        // 3. Devoirs à rendre bientôt (dans les 3 jours)
+        $sqlDevoirsUrgents = "SELECT DISTINCT 
+                                 dr.id_devoir,
+                                 dr.titre_devoir,
+                                 dr.date_limite,
+                                 m.nom_matiere
+                              FROM devoirs_rendre dr
+                              INNER JOIN matiere m ON dr.id_matiere = m.id_matiere
+                              WHERE dr.id_eleve = ? 
+                              AND dr.statut = 'en_attente'
+                              AND dr.date_limite > NOW()
+                              AND DATEDIFF(dr.date_limite, NOW()) <= 3
+                              ORDER BY dr.date_limite ASC
+                              LIMIT 5";
+        
+        $stmtUrgents = $conn->prepare($sqlDevoirsUrgents);
+        $stmtUrgents->bind_param("i", $userId);
+        $stmtUrgents->execute();
+        $resultUrgents = $stmtUrgents->get_result();
+        
+        while ($row = $resultUrgents->fetch_assoc()) {
+            $daysLeft = ceil((strtotime($row['date_limite']) - time()) / (60 * 60 * 24));
+            $message = $daysLeft == 0 ? "À rendre aujourd'hui !" : "À rendre dans " . $daysLeft . " jour" . ($daysLeft > 1 ? "s" : "");
+            
+            $notifications[] = [
+                'id' => 'urgent_' . $row['id_devoir'],
+                'type' => 'urgent',
+                'icon' => 'fa-exclamation-triangle',
+                'iconBg' => 'rgba(245, 158, 11, 0.1)',
+                'iconColor' => '#f59e0b',
+                'title' => 'Rappel de devoir',
+                'message' => $row['nom_matiere'] . ' - ' . $row['titre_devoir'],
+                'time' => $message,
+                'link' => 'devoir-eleve.php?id=' . $row['id_devoir'],
+                'date' => $row['date_limite'],
+                'unread' => true
+            ];
+        }
+        
+        // 4. Devoirs corrigés
+        $sqlCorriges = "SELECT 
+                           dr.id_devoir,
+                           dr.titre_devoir,
+                           dr.note_obtenue,
+                           dr.note_max,
+                           m.nom_matiere,
+                           dr.date_rendu
+                        FROM devoirs_rendre dr
+                        INNER JOIN matiere m ON dr.id_matiere = m.id_matiere
+                        WHERE dr.id_eleve = ? 
+                        AND dr.statut = 'noté'
+                        AND DATEDIFF(NOW(), dr.date_rendu) <= 7
+                        ORDER BY dr.date_rendu DESC
+                        LIMIT 5";
+        
+        $stmtCorriges = $conn->prepare($sqlCorriges);
+        $stmtCorriges->bind_param("i", $userId);
+        $stmtCorriges->execute();
+        $resultCorriges = $stmtCorriges->get_result();
+        
+        while ($row = $resultCorriges->fetch_assoc()) {
+            $timeAgo = getTimeAgo($row['date_rendu']);
+            
+            $notifications[] = [
+                'id' => 'corrige_' . $row['id_devoir'],
+                'type' => 'corrige',
+                'icon' => 'fa-chart-line',
+                'iconBg' => 'rgba(139, 92, 246, 0.1)',
+                'iconColor' => '#8b5cf6',
+                'title' => 'Devoir corrigé',
+                'message' => $row['nom_matiere'] . ' - Note: ' . $row['note_obtenue'] . '/' . $row['note_max'],
+                'time' => $timeAgo,
+                'link' => 'devoir-eleve.php?id=' . $row['id_devoir'],
+                'date' => $row['date_rendu'],
+                'unread' => true
+            ];
+        }
+        
+    } elseif ($userType === 'professeur') {
+        // NOTIFICATIONS POUR LE PROFESSEUR
+        
+        // 1. Devoirs rendus par les élèves de ses niveaux
+        $sqlDevoirsRendus = "SELECT 
+                                dr.id_devoir_rendre,
+                                dr.id_devoir,
+                                dr.titre_devoir,
+                                dr.date_rendu,
+                                e.nom_eleve,
+                                e.prenom_eleve,
+                                m.nom_matiere,
+                                dr.niveau_etude,
+                                dr.statut
+                             FROM devoirs_rendre dr
+                             INNER JOIN eleve e ON dr.id_eleve = e.id_eleve
+                             INNER JOIN matiere m ON dr.id_matiere = m.id_matiere
+                             INNER JOIN niveau_etude ne ON dr.niveau_etude = ne.niveau_etude
+                             WHERE dr.id_professeur = ?
+                             AND ne.id_professeur = ?
+                             AND dr.statut = 'rendu'
+                             AND DATEDIFF(NOW(), dr.date_rendu) <= 7
+                             ORDER BY dr.date_rendu DESC
+                             LIMIT 20";
+        
+        $stmtRendus = $conn->prepare($sqlDevoirsRendus);
+        $stmtRendus->bind_param("ii", $userId, $userId);
+        $stmtRendus->execute();
+        $resultRendus = $stmtRendus->get_result();
+        
+        while ($row = $resultRendus->fetch_assoc()) {
+            $timeAgo = getTimeAgo($row['date_rendu']);
+            $eleveNom = $row['prenom_eleve'] . ' ' . $row['nom_eleve'];
+            
+            $notifications[] = [
+                'id' => 'rendu_' . $row['id_devoir_rendre'],
+                'type' => 'devoir_rendu',
+                'icon' => 'fa-file-upload',
+                'iconBg' => 'rgba(16, 185, 129, 0.1)',
+                'iconColor' => '#10b981',
+                'title' => 'Nouveau devoir rendu',
+                'message' => $eleveNom . ' - ' . $row['nom_matiere'] . ' (' . $row['niveau_etude'] . ')',
+                'time' => $timeAgo,
+                'link' => 'devoir_rendre.php?id=' . $row['id_devoir_rendre'],
+                'date' => $row['date_rendu'],
+                'unread' => true
+            ];
+        }
+        
+        // 2. Devoirs en attente de correction
+        $sqlEnAttente = "SELECT 
+                            COUNT(*) as total,
+                            m.nom_matiere,
+                            dr.niveau_etude,
+                            MAX(dr.date_rendu) as derniere_date
+                         FROM devoirs_rendre dr
+                         INNER JOIN matiere m ON dr.id_matiere = m.id_matiere
+                         INNER JOIN niveau_etude ne ON dr.niveau_etude = ne.niveau_etude
+                         WHERE dr.id_professeur = ?
+                         AND ne.id_professeur = ?
+                         AND dr.statut = 'rendu'
+                         GROUP BY dr.id_matiere, dr.niveau_etude
+                         HAVING total > 0";
+        
+        $stmtAttente = $conn->prepare($sqlEnAttente);
+        $stmtAttente->bind_param("ii", $userId, $userId);
+        $stmtAttente->execute();
+        $resultAttente = $stmtAttente->get_result();
+        
+        while ($row = $resultAttente->fetch_assoc()) {
+            $notifications[] = [
+                'id' => 'attente_' . $row['nom_matiere'] . '_' . $row['niveau_etude'],
+                'type' => 'attente_correction',
+                'icon' => 'fa-hourglass-half',
+                'iconBg' => 'rgba(245, 158, 11, 0.1)',
+                'iconColor' => '#f59e0b',
+                'title' => 'Devoirs à corriger',
+                'message' => $row['total'] . ' devoir(s) en attente - ' . $row['nom_matiere'] . ' (' . $row['niveau_etude'] . ')',
+                'time' => 'En attente',
+                'link' => 'devoir_rendre.php?statut=rendu',
+                'date' => $row['derniere_date'],
+                'unread' => true
+            ];
+        }
+    }
+    
+    // Trier les notifications par date (plus récentes en premier)
+    usort($notifications, function($a, $b) {
+        return strtotime($b['date']) - strtotime($a['date']);
+    });
+    
+    // Compter les notifications non lues
+    $unreadCount = count($notifications);
+    
+    echo json_encode([
+        'success' => true,
+        'notifications' => $notifications,
+        'count' => $unreadCount
+    ]);
+    
+} catch (Exception $e) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Erreur: ' . $e->getMessage()
+    ]);
+}
+
+// Fonction pour calculer le temps écoulé
+function getTimeAgo($datetime) {
+    $time = strtotime($datetime);
+    $diff = time() - $time;
+    
+    if ($diff < 60) {
+        return "À l'instant";
+    } elseif ($diff < 3600) {
+        $minutes = floor($diff / 60);
+        return "Il y a " . $minutes . " minute" . ($minutes > 1 ? "s" : "");
+    } elseif ($diff < 86400) {
+        $hours = floor($diff / 3600);
+        return "Il y a " . $hours . " heure" . ($hours > 1 ? "s" : "");
+    } elseif ($diff < 604800) {
+        $days = floor($diff / 86400);
+        return "Il y a " . $days . " jour" . ($days > 1 ? "s" : "");
+    } else {
+        return date("d/m/Y", $time);
+    }
+}
+?>
