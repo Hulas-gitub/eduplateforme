@@ -79,16 +79,7 @@ checkUserType('professeur');
             </div>
         </div>
         
-        <div class="course-popup-item">
-            <div class="course-popup-icon" style="background: #3b82f6;">
-                <i class="fas fa-graduation-cap"></i>
-            </div>
-            <div class="course-popup-info">
-                <div class="course-popup-label">Titre du cours</div>
-                <div class="course-popup-value" id="popupCourseSubtitle"></div>
-            </div>
-        </div>
-
+       
         <div class="course-popup-item">
             <div class="course-popup-icon" style="background: #8b5cf6;">
                 <i class="fas fa-user"></i>
@@ -344,7 +335,6 @@ function showCourseDetails(course) {
     const popup = document.getElementById('coursePopup');
     const popupCourseIcon = document.getElementById('popupCourseIcon');
     const popupCourseName = document.getElementById('popupCourseName');
-    const popupCourseSubtitle = document.getElementById('popupCourseSubtitle');
     const popupCourseTeacher = document.getElementById('popupCourseTeacher');
     const popupCourseRoom = document.getElementById('popupCourseRoom');
     const popupCourseDuration = document.getElementById('popupCourseDuration');
@@ -357,7 +347,6 @@ function showCourseDetails(course) {
     popupCourseIcon.style.background = course.color;
     popupCourseTitle.textContent = course.title || course.name;
     popupCourseName.textContent = course.name;
-    popupCourseSubtitle.textContent = course.title || 'Non défini';
     popupCourseTeacher.textContent = course.teacher;
     popupCourseRoom.textContent = course.room;
     popupCourseDuration.textContent = `${course.duration} heure${course.duration > 1 ? 's' : ''}`;

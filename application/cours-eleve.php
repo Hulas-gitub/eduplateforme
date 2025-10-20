@@ -851,10 +851,6 @@ $user = getUserInfo();
                                 <i class="fas fa-book-open"></i>
                                 <span>${matiere.nombre_cours} cours</span>
                             </div>
-                            <div class="course-info-item">
-                                <i class="fas fa-certificate"></i>
-                                <span>Coef. ${matiere.coefficient}</span>
-                            </div>
                         </div>
                         <div class="course-footer">
                             <span class="course-badge ${matiere.statut_class}">${matiere.statut_text}</span>

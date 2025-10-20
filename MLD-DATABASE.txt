@@ -1,0 +1,303 @@
+MLD complet (Modèle Logique de Données) — eduplateforme
+
+
+1) Liste des entités (tables) — attributs, PK, FK, contraintes importantes
+
+Pour chaque table : Attribut : type — PK — FK (si présent) — autres contraintes / index.
+
+admin
+
+id_admin : int — PK, AUTO_INCREMENT.
+
+nom_admin : varchar(50)
+
+prenom_admin : varchar(50)
+
+email_admin : varchar(100) — UNIQUE
+
+telephone_admin : varchar(20)
+
+mot_de_passe_admin : varchar(255)
+
+date_creation : timestamp (défaut current_timestamp())
+
+statut : enum('actif','inactif') (default 'actif')
+
+professeur
+
+id_professeur : int — PK, AUTO_INCREMENT.
+
+nom : varchar(50)
+
+prenom : varchar(50)
+
+email : varchar(100) — UNIQUE
+
+telephone : varchar(20) — UNIQUE
+
+quartier : varchar(100)
+
+mot_de_passe_professeur : varchar(255)
+
+photo : varchar(255)
+
+date_embauche : date
+
+statut : enum('actif','inactif','suspendu')
+
+date_creation : timestamp
+
+matiere
+
+id_matiere : int — PK, AUTO_INCREMENT.
+
+nom_matiere : varchar(50) — UNIQUE
+
+description_matiere : text
+
+coefficient : decimal(3,2) (default 1.00)
+
+statut : enum('active','inactive')
+
+date_creation : timestamp
+
+prof_matiere (relation N-N professeur ↔ matière avec année)
+
+id_prof_matiere : int — PK, AUTO_INCREMENT.
+
+id_professeur : int — FK → professeur.id_professeur (ON DELETE CASCADE ON UPDATE CASCADE)
+
+id_matiere : int — FK → matiere.id_matiere (ON DELETE CASCADE ON UPDATE CASCADE)
+
+date_attribution : timestamp
+
+annee_scolaire : varchar(9)
+
+statut : enum('actif','inactif')
+
+UNIQUE (id_professeur, id_matiere, annee_scolaire)
+
+niveau_etude
+
+id_niveau_etude : int — PK, AUTO_INCREMENT.
+
+id_professeur : int — FK → professeur.id_professeur
+
+niveau_etude : varchar(50) (ex: "1ère S", "Tle C")
+
+annee_scolaire : varchar(9)
+
+date_attribution : timestamp
+
+statut : enum('actif','inactif')
+
+UNIQUE (id_professeur, niveau_etude, annee_scolaire)
+
+cours
+
+id_cours : int — PK, AUTO_INCREMENT.
+
+titre_cours : varchar(200)
+
+description_cours : text
+
+contenu_cours : longtext
+
+support_cours : varchar(255) (fichier)
+
+date_creation : timestamp
+
+id_matiere : int — FK → matiere.id_matiere (ON DELETE CASCADE ON UPDATE CASCADE)
+
+id_professeur : int — FK → professeur.id_professeur (ON DELETE CASCADE ON UPDATE CASCADE)
+
+niveau_etude : varchar(50)
+
+annee_scolaire : varchar(9)
+
+semestre : enum('1','2')
+
+statut : enum('brouillon','publié','archivé')
+
+Index: (id_professeur,annee_scolaire) etc.
+
+seances_cours
+
+id_seance : int — PK, AUTO_INCREMENT.
+
+id_cours : int — FK → cours.id_cours (ON DELETE SET NULL ON UPDATE CASCADE) — nullable
+
+id_matiere : int — FK → matiere.id_matiere (ON DELETE CASCADE)
+
+id_professeur : int — FK → professeur.id_professeur (ON DELETE CASCADE)
+
+niveau_etude : varchar(50)
+
+jour_semaine : enum('Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi')
+
+heure_debut : time
+
+heure_fin : time
+
+salle : varchar(50)
+
+date_creation : timestamp
+
+statut : enum('planifié','effectué','annulé','reporté')
+
+UNIQUE (id_professeur,jour_semaine,heure_debut,heure_fin) — empêche double réservation exact
+
+devoir
+
+id_devoir : int — PK, AUTO_INCREMENT.
+
+titre_devoir : varchar(200)
+
+description_devoir : text
+
+enonce_devoir : longtext
+
+fichier_enonce : varchar(255)
+
+date_creation : timestamp
+
+date_limite : datetime
+
+note_max : decimal(4,2) (default 20.00)
+
+id_matiere : int — FK → matiere.id_matiere (ON DELETE CASCADE)
+
+id_professeur : int — FK → professeur.id_professeur (ON DELETE CASCADE)
+
+niveau_etude : varchar(50)
+
+type_devoir : enum('contrôle','devoir_maison','exercice','projet')
+
+statut : enum('brouillon','publié','fermé')
+
+annee_scolaire : varchar(150)
+
+eleve
+
+id_eleve : int — PK, AUTO_INCREMENT.
+
+nom_eleve : varchar(50)
+
+prenom_eleve : varchar(50)
+
+email_eleve : varchar(100) — UNIQUE
+
+telephone : varchar(20) — UNIQUE
+
+date_naissance : date
+
+niveau_etude : varchar(50)
+
+sexe : enum('M','F')
+
+photo_eleve : varchar(255)
+
+mot_de_passe : varchar(255)
+
+date_inscription : timestamp
+
+statut : enum('actif','inactif','suspendu')
+
+devoirs_rendre (rendus d'élèves pour un devoir)
+
+id_devoir_rendre : int — PK, AUTO_INCREMENT.
+
+id_devoir : int — FK → devoir.id_devoir (ON DELETE CASCADE)
+
+id_eleve : int — FK → eleve.id_eleve (ON DELETE CASCADE)
+
+titre_devoir, description_devoir, enonce_devoir, fichier_enonce (dupliqués pour historisation)
+
+fichier_rendu : varchar(255)
+
+date_creation : timestamp
+
+date_limite : datetime
+
+date_rendu : datetime
+
+note_obtenue : decimal(4,2)
+
+note_max : decimal(4,2)
+
+id_matiere : int — FK → matiere.id_matiere
+
+id_professeur : int — FK → professeur.id_professeur
+
+niveau_etude : varchar(50)
+
+type_devoir : enum('contrôle','devoir_maison','exercice','projet')
+
+statut : enum('en_attente','rendu','noté','en_retard')
+
+commentaire_professeur : text
+
+UNIQUE (id_eleve, id_devoir) — un seul rendu par élève / devoir
+
+inscription
+
+id_inscription : int — PK, AUTO_INCREMENT.
+
+id_eleve : int — FK → eleve.id_eleve (ON DELETE CASCADE)
+
+id_matiere : int — FK → matiere.id_matiere (ON DELETE CASCADE)
+
+date_inscription : timestamp
+
+frais_inscription : decimal(10,2)
+
+statut_inscription : enum('en_attente','validée','annulée')
+
+annee_scolaire : varchar(9)
+
+Indexes: (id_eleve,id_matiere) etc.
+
+2) Résumé des relations & cardinalités (principalement)
+
+professeur (1) — (N) cours
+cours.id_professeur → professeur.id_professeur.
+
+matiere (1) — (N) cours
+cours.id_matiere → matiere.id_matiere.
+
+professeur (1) — (N) devoir
+devoir.id_professeur → professeur.id_professeur.
+
+matiere (1) — (N) devoir
+devoir.id_matiere → matiere.id_matiere.
+
+devoir (1) — (N) devoirs_rendre
+devoirs_rendre.id_devoir → devoir.id_devoir.
+
+eleve (1) — (N) devoirs_rendre
+devoirs_rendre.id_eleve → eleve.id_eleve.
+
+devoirs_rendre a UNIQUE (id_eleve, id_devoir) → 1 seul rendu par élève/devoir.
+
+eleve (1) — (N) inscription & matiere (1) — (N) inscription
+(inscription est la table d'association élève ↔ matière pour une année).
+
+professeur (1) — (N) niveau_etude (un professeur peut être responsable de plusieurs niveaux/années).
+
+professeur (N) — (N) matiere via prof_matiere (table d'association avec annee_scolaire).
+
+cours (1) — (N) seances_cours (optionnel) via seances_cours.id_cours (NULL possible) ; mais seances_cours référence aussi matiere et professeur séparément pour planification.
+
+3) Contraintes importantes (déjà définies dans le dump)
+
+Clefs étrangères avec actions :
+
+ON DELETE CASCADE pour la plupart (matière/prof → cours, devoirs, etc.), sauf seances_cours.id_cours qui est ON DELETE SET NULL.
+
+Unicités :
+
+admin.email_admin, eleve.email_eleve, eleve.telephone, professeur.email, professeur.telephone, matiere.nom_matiere.
+
+prof_matiere et niveau_etude ont des uniques composites pour empêcher doublons par année.
+
+devoirs_rendre unique (id_eleve,id_devoir).

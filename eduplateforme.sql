@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1
--- Généré le : mar. 14 oct. 2025 à 14:40
+-- Généré le : lun. 20 oct. 2025 à 16:20
 -- Version du serveur : 10.4.32-MariaDB
 -- Version de PHP : 8.2.12
 
@@ -110,7 +110,7 @@ INSERT INTO `devoir` (`id_devoir`, `titre_devoir`, `description_devoir`, `enonce
 (9, 'Séquence 2 : Programmation Orientée Objet (JAVA)', 'Ecrire un programme qui affiche un calendrier', 'Ecrire un programme qui affiche un calendrier', 'uploads/devoirs/6_1760443938_01e226fc61939904.pdf', '2025-10-14 12:12:18', '2025-10-02 10:11:00', 20.00, 9, 6, '1ère S', 'exercice', 'publié', NULL),
 (10, 'Chapitre 2 : La  rédaction du commentaire composé', 'Type 3 : Le Commentaire composé', 'Type 3 : Le Commentaire composé', 'uploads/devoirs/6_1760444514_d937eb5ef72de985.docx', '2025-10-14 12:21:54', '2025-10-17 13:21:00', 18.00, 4, 6, '1ère S', 'contrôle', 'publié', NULL),
 (11, 'Texte Argumentatif', 'Thèse et antithèse', 'Thèse et antithèse', 'uploads/devoirs/6_1760444926_293014eae594d512.docx', '2025-10-14 12:28:46', '2025-10-23 15:30:00', 10.00, 4, 6, '1ère S', 'devoir_maison', 'publié', NULL),
-(12, 'Séquence 2 : Programmation Orientée Objet  PYTHON', 'Créer un programme qui affiche le calendrier de l\'année en cours', 'Créer un programme qui affiche le calendrier de l\'année en cours', 'uploads/devoirs/6_1760445507_82ed9f047d685df8.pdf', '2025-10-14 12:38:27', '2025-10-31 12:37:00', 20.00, 9, 6, 'Tle C', 'contrôle', 'publié', NULL);
+(12, 'Séquence 2 : Programmation Orientée Objet  PYTHON', 'Créer un programme qui affiche le calendrier de l\'année en cours', 'Créer un programme qui affiche le calendrier de l\'année en cours', 'uploads/devoirs/6_1760445507_82ed9f047d685df8.pdf', '2025-10-14 12:38:27', '2025-10-31 11:37:00', 20.00, 9, 6, 'Tle C', 'devoir_maison', 'publié', NULL);
 
 -- --------------------------------------------------------
 
@@ -146,7 +146,8 @@ CREATE TABLE `devoirs_rendre` (
 
 INSERT INTO `devoirs_rendre` (`id_devoir_rendre`, `id_devoir`, `id_eleve`, `titre_devoir`, `description_devoir`, `enonce_devoir`, `fichier_enonce`, `fichier_rendu`, `date_creation`, `date_limite`, `date_rendu`, `note_obtenue`, `note_max`, `id_matiere`, `id_professeur`, `niveau_etude`, `type_devoir`, `statut`, `commentaire_professeur`) VALUES
 (18, 3, 19, 'Devoir de Mathématiques - Chapitre 1', 'Évaluation sur les fonctions et dérivées', 'Exercice 1: Étudier la fonction f(x) = x^3 - 3x + 2\nExercice 2: Calculer les dérivées...', 'uploads/devoirs_rendus/19_2_1760138628.pdf', 'uploads/devoirs_rendus/19_3_1760143276.docx', '2025-10-11 00:41:00', '2025-10-15 23:59:00', '2025-10-11 02:41:16', NULL, 20.00, 9, 6, '1ère S', 'devoir_maison', 'rendu', NULL),
-(20, 3, 20, 'Devoir de Mathématiques - Chapitre 1', 'Évaluation sur les fonctions et dérivées', 'Exercice 1: Étudier la fonction f(x) = x^3 - 3x + 2\nExercice 2: Calculer les dérivées...', 'uploads/devoirs_rendus/19_2_1760138628.pdf', 'uploads/devoirs_rendus/20_3_1760169398.pdf', '2025-10-11 07:54:50', '2025-10-15 23:59:00', '2025-10-11 09:56:38', NULL, 20.00, 9, 1, '1ère S', 'devoir_maison', 'rendu', NULL);
+(20, 3, 20, 'Devoir de Mathématiques - Chapitre 1', 'Évaluation sur les fonctions et dérivées', 'Exercice 1: Étudier la fonction f(x) = x^3 - 3x + 2\nExercice 2: Calculer les dérivées...', 'uploads/devoirs_rendus/19_2_1760138628.pdf', 'uploads/devoirs_rendus/20_3_1760169398.pdf', '2025-10-11 07:54:50', '2025-10-15 23:59:00', '2025-10-11 09:56:38', NULL, 20.00, 9, 1, '1ère S', 'devoir_maison', 'rendu', NULL),
+(22, 10, 20, 'Chapitre 2 : La  rédaction du commentaire composé', 'Type 3 : Le Commentaire composé', 'Type 3 : Le Commentaire composé', 'uploads/devoirs/6_1760444514_d937eb5ef72de985.docx', 'uploads/devoirs_rendus/20_10_1760467560.pdf', '2025-10-14 18:32:56', '2025-10-17 13:21:00', '2025-10-14 20:46:00', NULL, 18.00, 4, 6, '1ère S', 'contrôle', 'rendu', NULL);
 
 -- --------------------------------------------------------
 
@@ -522,7 +523,7 @@ ALTER TABLE `devoir`
 -- AUTO_INCREMENT pour la table `devoirs_rendre`
 --
 ALTER TABLE `devoirs_rendre`
-  MODIFY `id_devoir_rendre` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+  MODIFY `id_devoir_rendre` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
 
 --
 -- AUTO_INCREMENT pour la table `eleve`

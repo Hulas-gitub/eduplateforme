@@ -97,7 +97,7 @@ try {
                 'title' => 'Nouveau cours disponible',
                 'message' => $row['nom_matiere'] . ' - ' . $row['titre_cours'],
                 'time' => $timeAgo,
-                'link' => 'cours-ele.php?id=' . $row['id_cours'],
+                'link' => '/application de prépas/application/cours-eleve.php?id=' . $row['id_cours'],
                 'date' => $row['date_creation'],
                 'unread' => true
             ];
@@ -142,7 +142,7 @@ try {
                 'title' => 'Nouveau devoir disponible',
                 'message' => $row['nom_matiere'] . ' - ' . $row['titre_devoir'],
                 'time' => $timeAgo,
-                'link' => 'devoir-eleve.php?id=' . $row['id_devoir'],
+                'link' => '/application de prépas/application/devoirs-eleve.php?id=' . $row['id_devoir'],
                 'date' => $row['date_creation'],
                 'unread' => true
             ];
@@ -187,7 +187,7 @@ try {
                 'title' => 'Rappel de devoir',
                 'message' => $row['nom_matiere'] . ' - ' . $row['titre_devoir'] . ' - ' . $message,
                 'time' => $message,
-                'link' => 'devoir-eleve.php?id=' . $row['id_devoir'],
+                'link' => '/application de prépas/application/devoir-eleve.php?id=' . $row['id_devoir'],
                 'date' => $row['date_limite'],
                 'unread' => true
             ];
@@ -225,7 +225,7 @@ try {
                 'title' => 'Devoir corrigé',
                 'message' => $row['nom_matiere'] . ' - Note: ' . $row['note_obtenue'] . '/' . $row['note_max'],
                 'time' => $timeAgo,
-                'link' => 'devoir-eleve.php?id=' . $row['id_devoir'],
+                'link' => '/application de prépas/application/devoir-eleve.php?id=' . $row['id_devoir'],
                 'date' => $row['date_rendu'],
                 'unread' => true
             ];
@@ -271,7 +271,7 @@ try {
                 'title' => 'Nouveau devoir rendu',
                 'message' => $row['eleve_nom'] . ' - ' . $row['nom_matiere'] . ' (' . $row['niveau_etude'] . ')',
                 'time' => $timeAgo,
-                'link' => 'devoir_rendre.php?id=' . $row['id_devoir_rendre'],
+                'link' => '/application de prépas/application/devoir_rendu.php?id=' . $row['id_devoir_rendre'],
                 'date' => $row['date_rendu'],
                 'unread' => true
             ];
@@ -307,7 +307,7 @@ try {
                 'title' => 'Devoirs à corriger',
                 'message' => $row['total'] . ' devoir(s) en attente - ' . $row['nom_matiere'] . ' (' . $row['niveau_etude'] . ')',
                 'time' => 'En attente',
-                'link' => 'devoir_rendre.php?statut=rendu',
+                'link' => '/application de prépas/application/devoir_rendu.php?statut=rendu',
                 'date' => $row['derniere_date'],
                 'unread' => true
             ];
