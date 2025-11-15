@@ -150,7 +150,7 @@ $offset = ($page_actuelle - 1) * $cours_par_page;
 
 /**
  * Fonction pour récupérer les cours des matières auxquelles l'élève est inscrit
- * CORRIGÉE : Récupère les cours selon le niveau_etude de l'élève
+ * VERSION FINALE : Filtre ultra-strict sur niveau + prof qui enseigne ce niveau
  */
 function getCoursEleve($pdo, $id_eleve, $annee_scolaire, $niveau_etude_eleve, $limit, $offset) {
     try {
@@ -172,11 +172,27 @@ function getCoursEleve($pdo, $id_eleve, $annee_scolaire, $niveau_etude_eleve, $l
             FROM cours c
             INNER JOIN matiere m ON c.id_matiere = m.id_matiere
             INNER JOIN professeur p ON c.id_professeur = p.id_professeur
-            INNER JOIN inscription i ON c.id_matiere = i.id_matiere AND i.id_eleve = ?
+            
+            -- ✅ L'élève doit être inscrit à cette matière
+            INNER JOIN inscription i ON c.id_matiere = i.id_matiere 
+                AND i.id_eleve = ?
+                AND i.statut_inscription IN ('en_attente', 'validée')
+            
+            -- ✅ CRITIQUE : Le prof doit être assigné à cette matière
+            INNER JOIN prof_matiere pm ON pm.id_professeur = p.id_professeur
+                AND pm.id_matiere = m.id_matiere
+                AND pm.statut = 'actif'
+                AND pm.annee_scolaire = c.annee_scolaire
+            
+            -- ✅ CRITIQUE : Le prof doit enseigner au niveau de l'élève
+            INNER JOIN niveau_etude ne ON ne.id_professeur = p.id_professeur
+                AND ne.niveau_etude = c.niveau_etude
+                AND ne.statut = 'actif'
+                AND ne.annee_scolaire = c.annee_scolaire
+            
             WHERE c.niveau_etude = ?
             AND c.annee_scolaire = ?
             AND c.statut = 'publié'
-            AND i.statut_inscription IN ('en_attente', 'validée')
             ORDER BY c.date_creation DESC
             LIMIT ? OFFSET ?
         ");
@@ -184,7 +200,7 @@ function getCoursEleve($pdo, $id_eleve, $annee_scolaire, $niveau_etude_eleve, $l
         $stmt->execute([$id_eleve, $niveau_etude_eleve, $annee_scolaire, $limit, $offset]);
         $cours = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
-        // Debug : Log pour vérifier
+        // Debug
         error_log("=== DEBUG COURS ÉLÈVE ===");
         error_log("ID Élève: $id_eleve");
         error_log("Niveau élève: $niveau_etude_eleve");
@@ -197,7 +213,6 @@ function getCoursEleve($pdo, $id_eleve, $annee_scolaire, $niveau_etude_eleve, $l
         return [];
     }
 }
-
 /**
  * Fonction pour compter le nombre total de cours de l'élève
  * CORRIGÉE
@@ -369,6 +384,7 @@ $user = getUserInfo();
     <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/css/cours-eleve.css">
   <link rel="stylesheet" href="assets/css/style.css">
+      <link rel="icon" type="image/png" href="assets/images/logo.png ">
 </head>
 <body>
     <div class="overlay" id="overlay"></div>
@@ -739,8 +755,8 @@ $user = getUserInfo();
 </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="assets/javascript/logout.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
+<script>
+document.addEventListener('DOMContentLoaded', function() {
     // ========================================
     // VARIABLES GLOBALES
     // ========================================
@@ -799,7 +815,7 @@ $user = getUserInfo();
             </div>
         `;
         
-        fetch('/application de prépas/application/config/charger_matiere_eleve.php')
+        fetch('config/charger_matiere_eleve.php')
             .then(response => response.json())
             .then(data => {
                 console.log('Matières chargées:', data);
@@ -821,7 +837,7 @@ $user = getUserInfo();
     }
     
     // ========================================
-    // AFFICHER LES MATIÈRES DE L'ÉLÈVE
+    // ✅ AFFICHER LES MATIÈRES - CORRIGÉ
     // ========================================
     function afficherMatieresEleve(matieres, total) {
         if (sectionSubtitle) {
@@ -834,13 +850,26 @@ $user = getUserInfo();
             const color = cardColors[index % cardColors.length];
             const icon = getIconMatiere(matiere.nom_matiere);
             
+            // ✅ FORMATER LE NOM DU PROFESSEUR
+            let nomProfesseur = matiere.professeurs;
+            
+            // Si plusieurs profs (contient une virgule), prendre seulement le premier
+            if (nomProfesseur && nomProfesseur.includes(',')) {
+                nomProfesseur = nomProfesseur.split(',')[0].trim();
+            }
+            
+            // Si trop long (plus de 30 caractères), tronquer
+            if (nomProfesseur && nomProfesseur.length > 30) {
+                nomProfesseur = nomProfesseur.substring(0, 27) + '...';
+            }
+            
             const cardHTML = `
                 <div class="col-md-6 col-lg-4" data-course="${htmlEscape(matiere.nom_matiere)}">
                     <div class="course-card ${color}">
                         <div class="course-header">
                             <div>
                                 <h4 class="course-title">${htmlEscape(matiere.nom_matiere)}</h4>
-                                <p class="course-teacher">${htmlEscape(matiere.professeurs)}</p>
+                                <p class="course-teacher">${htmlEscape(nomProfesseur)}</p>
                             </div>
                             <div class="course-icon ${color}">
                                 <i class="fas ${icon}"></i>
@@ -957,7 +986,7 @@ $user = getUserInfo();
         
         console.log('Suppression en cours pour ID:', inscriptionId);
         
-        fetch('/application de prépas/application/config/supprimer_matiere.php', {
+        fetch('config/supprimer_matiere.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1053,12 +1082,10 @@ $user = getUserInfo();
                 item.className = 'matiere-item';
                 item.dataset.matiereId = matiere.id_matiere;
                 
-                const coef = matiere.coefficient ? ` (Coef: ${matiere.coefficient})` : '';
-                
                 item.innerHTML = `
                     <div class="matiere-checkbox"><i class="fas fa-check"></i></div>
                     <span class="matiere-name" title="${htmlEscape(matiere.description_matiere || '')}">
-                        ${htmlEscape(matiere.nom_matiere)}${coef}
+                        ${htmlEscape(matiere.nom_matiere)}
                     </span>
                 `;
                 
@@ -1095,7 +1122,7 @@ $user = getUserInfo();
             prepaSubmit.disabled = true;
             prepaSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Inscription...';
             
-            fetch('/application de prépas/application/config/inscription.php', {
+            fetch('config/inscription.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1213,7 +1240,7 @@ $user = getUserInfo();
             countdownElement.textContent = secondes;
             if (secondes <= 0) {
                 clearInterval(interval);
-                window.location.href = '/application de prépas/application/paiement.php';
+                window.location.href = 'paiement.php';
             }
         }, 1000);
     }
@@ -1298,19 +1325,13 @@ if (hamburger && sidebar && overlay) {
         sidebar.classList.remove('active');
         overlay.classList.remove('active');
         
-        // Fermer tous les popups ouverts
         const prepaPopup = document.getElementById('prepaPopup');
-
         if (prepaPopup) prepaPopup.classList.remove('active');
         
-        // Réactiver le scroll
         document.body.style.overflow = '';
     });
 }
 
-
-
-// Marquer les notifications comme lues
 const markReadBtn = document.querySelector('.mark-read-btn');
 if (markReadBtn) {
     markReadBtn.addEventListener('click', () => {
@@ -1323,26 +1344,21 @@ if (markReadBtn) {
         }
     });
 }
-  /**
-         * Fonction pour télécharger un fichier
-         */
-        function downloadFile(filepath) {
-            if (!filepath) {
-                alert('Aucun fichier disponible');
-                return;
-            }
-            
-            // Ouvrir le fichier dans un nouvel onglet
-            window.open(filepath, '_blank');
-        }
 
-        // Smooth scroll pour la pagination
-        document.querySelectorAll('.pagination a').forEach(link => {
-            link.addEventListener('click', function(e) {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
-        });
-  </script>  
+function downloadFile(filepath) {
+    if (!filepath) {
+        alert('Aucun fichier disponible');
+        return;
+    }
+    window.open(filepath, '_blank');
+}
+
+document.querySelectorAll('.pagination a').forEach(link => {
+    link.addEventListener('click', function(e) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+});
+</script>
    <!-- Popup d'inscription -->
     <div class="prepa-popup" id="prepaPopup">
         <div class="prepa-popup-content">

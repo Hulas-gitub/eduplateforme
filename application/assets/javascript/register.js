@@ -1,3 +1,22 @@
+// ==========================================
+// 🎯 DÉTECTION AUTOMATIQUE DU CHEMIN DE BASE
+// ==========================================
+function getBasePath() {
+    // Récupérer le chemin complet de la page actuelle
+    const path = window.location.pathname;
+    
+    // Extraire le répertoire (enlever le fichier .php)
+    const directory = path.substring(0, path.lastIndexOf('/'));
+    
+    console.log('📍 Chemin actuel:', path);
+    console.log('📁 Répertoire détecté:', directory);
+    
+    return directory;
+}
+
+const BASE_PATH = getBasePath();
+console.log('✅ BASE_PATH final:', BASE_PATH);
+
 // Gestion du thème clair/sombre
 const themeToggle = document.getElementById('themeToggle');
 const themeIcon = document.getElementById('themeIcon');
@@ -106,14 +125,16 @@ function showPopup(message, isSuccess) {
     `;
     document.head.appendChild(style);
     
-    // Fermer après 2.5 secondes et rediriger si succès
+    // ✅ CORRECTION : Redirection intelligente
     setTimeout(() => {
         overlay.style.animation = 'fadeIn 0.3s ease reverse';
         setTimeout(() => {
             document.body.removeChild(overlay);
             if (isSuccess) {
-                // Redirection vers la page index.php
-                window.location.href = '/Application de prépas/index.php';
+                // ✅ Construire l'URL de redirection avec BASE_PATH
+                const redirectUrl = BASE_PATH + '/index.php';
+                console.log('🔄 Redirection vers:', redirectUrl);
+                window.location.href = redirectUrl;
             }
         }, 300);
     }, 2500);
@@ -167,8 +188,12 @@ document.getElementById('registerForm').addEventListener('submit', function(e) {
     formData.append('mot_de_passe', password);
     formData.append('confirm_password', confirmPassword);
     
-    // Envoyer les données au serveur via AJAX - CHEMIN CORRIGÉ
-    fetch('./config/registration.php', {
+    // ✅ Construire l'URL de l'API avec BASE_PATH
+    const apiUrl = BASE_PATH + '/config/registration.php';
+    console.log('📡 Envoi vers:', apiUrl);
+    
+    // Envoyer les données au serveur via AJAX
+    fetch(apiUrl, {
         method: 'POST',
         body: formData
     })

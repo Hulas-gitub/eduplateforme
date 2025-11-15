@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="assets/css/register.css">
     <link rel="icon" type="image/png" href="assets/images/logo.png">
+    
 </head>
 <body>
     <!-- Bouton de changement de thème -->
@@ -183,13 +184,14 @@
                         
                         <div class="text-center">
                             <span class="text-muted-custom">Vous avez déjà un compte ? </span>
-                            <a href="../index.php" class="text-primary-custom">Se connecter</a>
+                            <a href="index.php" class="text-primary-custom">Se connecter</a>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
+    
     <script src="assets/javascript/register.js"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ function checkUserLogin() {
     // Vérifier si l'utilisateur est connecté
     if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
         // Rediriger vers la page de connexion
-        header('Location: /Application de prépas/index.php');
+        header('Location: /index.php');
         exit;
     }
     
@@ -29,7 +29,7 @@ function checkUserLogin() {
             // Session expirée
             session_unset();
             session_destroy();
-            header('Location: /Application de prépas/index.php?error=session_expired');
+            header('Location: /index.php?error=session_expired');
             exit;
         }
     }
@@ -47,16 +47,16 @@ function checkUserType($required_type) {
         // Rediriger vers le bon tableau de bord
         if (isset($_SESSION['user_type'])) {
             if ($required_type === 'eleve' && $_SESSION['user_type'] === 'professeur') {
-                header('Location: tableau-de-bord-prof.php');
+                header('Location: ../tableau-de-bord-prof.php');
                 exit;
             } elseif ($required_type === 'professeur' && $_SESSION['user_type'] === 'eleve') {
-                header('Location: tableau-de-bord-eleve.php');
+                header('Location: ../tableau-de-bord-eleve.php');
                 exit;
             }
         }
         
         // Type non reconnu ou non défini, rediriger vers la connexion
-        header('Location: ../index.php');
+        header('Location: /index.php');
         exit;
     }
 }
@@ -163,7 +163,7 @@ function getUserInfo() {
         // Si aucun utilisateur trouvé, déconnecter
         session_unset();
         session_destroy();
-        header('Location: /Application de prépas/index.php?error=user_not_found');
+        header('Location: /index.php');
         exit;
         
     } catch (PDOException $e) {

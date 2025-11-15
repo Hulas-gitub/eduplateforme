@@ -777,4 +777,25 @@
                 font-size: 15px;
             }
         }
-   
+/* Styles pour l'avatar utilisateur avec photo */
+.user-avatar-img {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary-color);
+}
+
+/* Styles pour l'avatar avec initiales (déjà existant normalement) */
+.user-avatar {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 16px;
+}

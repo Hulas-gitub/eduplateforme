@@ -158,7 +158,7 @@ if (!empty($prenom) && !empty($nom)) {
     
     // ===== FONCTION POUR CHARGER LES NOTIFICATIONS =====
     function loadNotifications() {
-        fetch('./config/get_notification.php')
+        fetch('config/get_notification.php')
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Erreur réseau');

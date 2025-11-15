@@ -1,4 +1,4 @@
-// Fichier : assets/javascript/nouveaumotdepasse.js
+// Fichier : assets/javascript/nouveau.js
 
 // --- 1. FONCTIONS ET INITIALISATION ---
 
@@ -122,7 +122,8 @@ function showNotificationPopup(message, isSuccess, titleText = 'Succès') {
         btn.textContent = 'Se connecter';
         btn.disabled = false;
         btn.onclick = function() {
-            window.location.href = '../index.php'; // Redirection vers la page de connexion
+            // ✅ CORRECTION : Chemin absolu depuis la racine
+            window.location.href = '/index.php';
         };
     } else {
         icon.className = 'fas fa-times-circle';
@@ -230,7 +231,8 @@ document.addEventListener('DOMContentLoaded', function() {
             formData.append('user_type', userType);
             formData.append('newPassword', newPasswordInput.value);
 
-            const response = await fetch('config/reset-password.php', {
+            // ✅ CORRECTION : Chemin absolu depuis la racine
+            const response = await fetch('/config/reset-password.php', {
                 method: 'POST',
                 body: formData
             });

@@ -103,7 +103,8 @@ $cours_json = json_encode($cours, JSON_HEX_APOS | JSON_HEX_QUOT);
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
    <link rel="stylesheet" href="assets/css/cours-prof.css">
-         <link rel="icon" type="image/png" href="./application/assets/images/logo.png ">
+   <link rel="stylesheet" href="assets/css/style.css">
+         <link rel="icon" type="image/png" href="assets/images/logo.png ">
 </head>
 <body>
     <div class="overlay" id="overlay"></div>
@@ -197,7 +198,6 @@ $cours_json = json_encode($cours, JSON_HEX_APOS | JSON_HEX_QUOT);
                 <div class="course-header">
                     <div class="course-title-section">
                         <div class="course-title"><?php echo htmlspecialchars($matiere['nom_matiere']); ?></div>
-                        <div class="course-teacher">Coefficient: <?php echo $matiere['coefficient']; ?></div>
                     </div>
                     <div class="course-icon <?php echo $color; ?>">
                         <i class="fas <?php echo $icon; ?>"></i>
@@ -703,7 +703,7 @@ confirmDeleteBtn.addEventListener('click', () => {
         formData.append('id_cours', courseToDelete);
         formData.append('id_professeur', ID_PROFESSEUR);
 
-        fetch('/application de prépas/application/config/gerer_cours.php', {
+        fetch('config/gerer_cours.php', {
             method: 'POST',
             body: formData
         })
@@ -796,7 +796,7 @@ courseForm.addEventListener('submit', (e) => {
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enregistrement...';
     
-    fetch('/application de prépas/application/config/gerer_cours.php', {
+    fetch('config/gerer_cours.php', {
         method: 'POST',
         body: formData
     })

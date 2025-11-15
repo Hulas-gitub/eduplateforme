@@ -313,22 +313,20 @@ $gradients = [
 ];
 
 ?>
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduPlatform - Tableau de bord Analytique</title>
+    <title>EduPlatform - Tableau de bord</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
- <link rel="stylesheet" href="assets/css/dashboard-prof.css">
-   <link rel="icon" type="image/png" href="assets/images/logo.png">
+   <link rel="stylesheet" href="assets/css/emploi-time-eleve.css">
+   <link rel="stylesheet" href="assets/css/style.css">
+      <link rel="icon" type="image/png" href="assets/images/logo.png ">
 </head>
 <body>
-    <!-- Overlay -->
     <div class="overlay" id="overlay"></div>
-    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="logo-container">
             <div class="logo">
@@ -339,7 +337,7 @@ $gradients = [
                 <p>Cours de Soutien</p>
             </div>
         </div>
-        <nav>
+     <nav>
             <a href="#" class="menu-item active">
                 <i class="fas fa-chart-line"></i>
                 <span>Tableau de bord</span>
@@ -362,20 +360,16 @@ $gradients = [
             </a>
             
         </nav>
-         <a href="#" class="menu-item logout-btn" id="logoutBtn" style="margin-top: 40px;">
+        <a href="#" class="menu-item logout-btn" id="logoutBtn" style="margin-top: 40px;">
     <i class="fas fa-sign-out-alt"></i>
     <span>Déconnexion</span>
 </a>
     </aside>
-    <!-- Header -->
-   <?php require_once './comon/header.php'; ?>
-    <main class="main-content" id="mainContent">
-        <div class="page-header">
-            <h1>📊 Tableau de Bord Analytique</h1>
-            <p>Vue d'ensemble de vos cours de soutien et statistiques de performance</p>
-        </div>
-        
-        <!-- Stats Cards -->
+ <?php require_once './comon/header.php'; ?>
+
+<main class="main-content" id="mainContent">
+  
+ <!-- Stats Cards -->
         <div class="row g-3 mb-4">
             <div class="col-md-6 col-lg-3">
                 <div class="stat-card card-blue">
@@ -451,62 +445,9 @@ $gradients = [
             </div>
         </div>
   
-    </main>
-    
-    <!-- Popup de confirmation élégant -->
-    <div id="confirmPopup" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
-        <div style="background: var(--bg-primary); border-radius: 12px; padding: 30px; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); animation: slideIn 0.3s ease;">
-            <div style="text-align: center; margin-bottom: 20px;">
-                <div id="popupIcon" style="font-size: 48px; margin-bottom: 15px;"></div>
-                <h3 id="popupTitle" style="margin: 0 0 10px 0; color: var(--text-primary);"></h3>
-                <p id="popupMessage" style="color: var(--text-secondary); margin: 0;"></p>
-            </div>
-            <div style="display: flex; gap: 10px; justify-content: center;">
-                <button id="popupCancel" onclick="closePopup()" style="padding: 10px 24px; background: rgba(128,128,128,0.1); color: var(--text-primary); border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Annuler</button>
-                <button id="popupConfirm" style="padding: 10px 24px; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Confirmer</button>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Popup de succès/erreur -->
-    <div id="alertPopup" style="display: none; position: fixed; top: 20px; right: 20px; z-index: 10000; min-width: 300px; max-width: 400px; animation: slideInRight 0.3s ease;">
-        <div style="background: var(--bg-primary); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); border-left: 4px solid var(--accent-color);">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <div id="alertIcon" style="font-size: 32px;"></div>
-                <div style="flex: 1;">
-                    <h4 id="alertTitle" style="margin: 0 0 5px 0; color: var(--text-primary);"></h4>
-                    <p id="alertMessage" style="margin: 0; color: var(--text-secondary); font-size: 14px;"></p>
-                </div>
-                <button onclick="closeAlert()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary);">×</button>
-            </div>
-        </div>
-    </div>
-    
-    <style>
-    @keyframes slideIn {
-        from {
-            transform: translateY(-50px);
-            opacity: 0;
-        }
-        to {
-            transform: translateY(0);
-            opacity: 1;
-        }
-    }
-    
-    @keyframes slideInRight {
-        from {
-            transform: translateX(400px);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-    </style>
-    
-  <?php require_once './comon/footer.php'; ?>
+
+</main>
+ <?php require_once './comon/footer.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="assets/javascript/logout.js"></script>
     <script>
@@ -1215,7 +1156,7 @@ function bloquerEleve(idEleve) {
         'Êtes-vous sûr de vouloir bloquer cet élève ? Il ne pourra plus accéder à la plateforme.',
         '<i class="fas fa-lock" style="color: #ef4444;"></i>',
         () => {
-            fetch('/application de prépas/application/config/bloquer.php', {
+            fetch('/application de prépas/applicatconfig/bloquer.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
@@ -1307,5 +1248,8 @@ function debloquerEleve(idEleve) {
 }
     </script>
     <script src="assets/javascript/charts.js"></script>
+
+
+<script src="assets/javascript/logout.js"></script>
 </body>
 </html>

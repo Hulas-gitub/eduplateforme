@@ -2,6 +2,7 @@
 
 header('Content-Type: application/json');
 require_once './cheksession.php';
+
 // Vérifier si l'utilisateur est connecté
 if (!isset($_SESSION['user_id'])) {
     echo json_encode([
@@ -63,22 +64,16 @@ try {
         exit;
     }
     
-    // Supprimer l'inscription (ou la marquer comme annulée)
-    // Option 1: Suppression définitive
-    // $query_delete = "DELETE FROM inscription WHERE id_inscription = ? AND id_eleve = ?";
-    
-    // Option 2: Marquer comme annulée (recommandé pour garder l'historique)
-    $query_delete = "UPDATE inscription 
-                     SET statut_inscription = 'annulée' 
-                     WHERE id_inscription = ? AND id_eleve = ?";
+    // Suppression définitive de l'inscription
+    $query_delete = "DELETE FROM inscription WHERE id_inscription = ? AND id_eleve = ?";
     
     $stmt_delete = $pdo->prepare($query_delete);
     $result = $stmt_delete->execute([$id_inscription, $id_eleve]);
     
-    if ($result) {
+    if ($result && $stmt_delete->rowCount() > 0) {
         echo json_encode([
             'success' => true,
-            'message' => "La matière \"{$inscription['nom_matiere']}\" a été supprimée avec succès"
+            'message' => "La matière \"{$inscription['nom_matiere']}\" a été supprimée définitivement avec succès"
         ]);
     } else {
         echo json_encode([

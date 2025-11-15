@@ -12,8 +12,9 @@ checkUserType('professeur');
     <title>EduPlatform - Mes Devoirs</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-             <link rel="icon" type="image/png" href="./application/assets/images/logo.png ">
+             <link rel="icon" type="image/png" href="assets/images/logo.png ">
   <link rel="stylesheet" href="assets/css/devoir-prof.css">
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
     <div class="overlay" id="overlay"></div>
@@ -395,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Charger les matières du professeur
 async function loadMatieres() {
     try {
-        const response = await fetch('/application de prépas/application/config/devoir-prof.php?action=get_matieres');
+        const response = await fetch('config/devoir-prof.php?action=get_matieres');
         const data = await response.json();
         
         if (data.success) {
@@ -419,7 +420,7 @@ async function loadMatieres() {
 // Charger les niveaux du professeur
 async function loadNiveaux() {
     try {
-        const response = await fetch('/application de prépas/application/config/devoir-prof.php?action=get_niveaux');
+        const response = await fetch('config/devoir-prof.php?action=get_niveaux');
         const data = await response.json();
         
         if (data.success) {
@@ -459,7 +460,7 @@ async function loadDevoirs() {
             status: currentFilters.status
         });
 
-        const response = await fetch(`/application de prépas/application/config/devoir-prof.php?${params}`);
+        const response = await fetch(`config/devoir-prof.php?${params}`);
         const data = await response.json();
         
         if (data.success) {
@@ -697,7 +698,7 @@ confirmDeleteBtn.addEventListener('click', async () => {
             formData.append('action', 'delete');
             formData.append('id_devoir', courseToDelete);
 
-            const response = await fetch('/application de prépas/application/config/devoir-prof.php', {
+            const response = await fetch('config/devoir-prof.php', {
                 method: 'POST',
                 body: formData
             });
@@ -768,7 +769,7 @@ submitBtn.addEventListener('click', async (e) => {
     }
 
     try {
-        const response = await fetch('/application de prépas/application/config/devoir-prof.php', {
+        const response = await fetch('config/devoir-prof.php', {
             method: 'POST',
             body: formData
         });

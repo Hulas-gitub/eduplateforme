@@ -14,7 +14,7 @@ checkUserType('eleve');
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
    <link rel="stylesheet" href="assets/css/emploi-time-eleve.css">
    <link rel="stylesheet" href="assets/css/style.css">
-      <link rel="icon" type="image/png" href="./application/assets/images/logo.png ">
+      <link rel="icon" type="image/png" href="assets/images/logo.png ">
 </head>
 <body>
     <div class="overlay" id="overlay"></div>
@@ -205,7 +205,7 @@ let currentWeekOffset = 0;
 // Fonction pour charger l'emploi du temps depuis la base de données
 async function loadEmploiDuTemps() {
     try {
-        const response = await fetch('/application de prépas/application/config/emploi_temps.php', {
+        const response = await fetch('config/emploi_temps.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

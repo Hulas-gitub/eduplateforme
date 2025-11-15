@@ -320,16 +320,15 @@ $gradients = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduPlatform - Tableau de bord Analytique</title>
+    <title>EduPlatform - Tableau de bord</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
- <link rel="stylesheet" href="assets/css/dashboard-prof.css">
-   <link rel="icon" type="image/png" href="assets/images/logo.png">
+   <link rel="stylesheet" href="assets/css/emploi-time-eleve.css">
+   <link rel="stylesheet" href="assets/css/style.css">
+      <link rel="icon" type="image/png" href="assets/images/logo.png ">
 </head>
 <body>
-    <!-- Overlay -->
     <div class="overlay" id="overlay"></div>
-    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="logo-container">
             <div class="logo">
@@ -340,7 +339,7 @@ $gradients = [
                 <p>Cours de Soutien</p>
             </div>
         </div>
-        <nav>
+     <nav>
             <a href="#" class="menu-item active">
                 <i class="fas fa-chart-line"></i>
                 <span>Tableau de bord</span>
@@ -367,20 +366,16 @@ $gradients = [
             </a>
             
         </nav>
-         <a href="#" class="menu-item logout-btn" id="logoutBtn" style="margin-top: 40px;">
+        <a href="#" class="menu-item logout-btn" id="logoutBtn" style="margin-top: 40px;">
     <i class="fas fa-sign-out-alt"></i>
     <span>Déconnexion</span>
 </a>
     </aside>
-    <!-- Header -->
-   <?php require_once './comon/header.php'; ?>
-    <main class="main-content" id="mainContent">
-        <div class="page-header">
-            <h1>📊 Tableau de Bord Analytique</h1>
-            <p>Vue d'ensemble de vos cours de soutien et statistiques de performance</p>
-        </div>
-        
-        <!-- Stats Cards -->
+ <?php require_once './comon/header.php'; ?>
+
+<main class="main-content" id="mainContent">
+  
+ <!-- Stats Cards -->
         <div class="row g-3 mb-4">
             <div class="col-md-6 col-lg-3">
                 <div class="stat-card card-blue">
@@ -391,47 +386,6 @@ $gradients = [
                         </div>
                     </div>
                     <div class="stat-value"><?php echo number_format($total_eleves, 0, ',', ' '); ?></div>
-                    <div class="stat-trend trend-up">
-                        <i class="fas fa-arrow-up"></i>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="stat-card card-purple">
-                    <div class="stat-header">
-                        <span class="stat-title">MATIÈRES DISPENSÉES</span>
-                        <div class="stat-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6;">
-                            <i class="fas fa-book-open"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value"><?php echo $total_matieres_dispensees; ?></div>
-                    <div class="stat-trend">
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="stat-card card-green">
-                    <div class="stat-header">
-                        <span class="stat-title">NOMBRE COURS CRÉÉS</span>
-                        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
-                            <i class="fas fa-chalkboard-teacher"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value"><?php echo $total_cours; ?></div>
-                    <div class="stat-trend trend-up">
-                        <i class="fas fa-arrow-up"></i>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="stat-card card-yellow">
-                    <div class="stat-header">
-                        <span class="stat-title">NOMBRE DE DEVOIR CRÉÉS</span>
-                        <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
-                            <i class="fas fa-file-alt"></i>
-                        </div>
-                    </div>
-                    <div class="stat-value"><?php echo $total_devoirs; ?></div>
                     <div class="stat-trend trend-up">
                         <i class="fas fa-arrow-up"></i>
                     </div>
@@ -496,8 +450,8 @@ $gradients = [
                 </div>
             </div>
         </div>
-        
-        <!-- Students Table -->
+  
+  <!-- Students Table -->
         <div class="table-card">
             <div class="chart-header mb-3">
                 <h3>👥 Liste des Élèves</h3>
@@ -592,8 +546,8 @@ $gradients = [
                 <?php endif; ?>
             </div>
         </div>
-    </main>
-    
+</main>
+
     <!-- Popup de confirmation élégant -->
     <div id="confirmPopup" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
         <div style="background: var(--bg-primary); border-radius: 12px; padding: 30px; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); animation: slideIn 0.3s ease;">
@@ -622,7 +576,10 @@ $gradients = [
             </div>
         </div>
     </div>
-    
+
+ <?php require_once './comon/footer.php'; ?>
+  
+
     <style>
     @keyframes slideIn {
         from {
@@ -647,7 +604,7 @@ $gradients = [
     }
     </style>
     
-  <?php require_once './comon/footer.php'; ?>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="assets/javascript/logout.js"></script>
     <script>
@@ -1356,7 +1313,7 @@ function bloquerEleve(idEleve) {
         'Êtes-vous sûr de vouloir bloquer cet élève ? Il ne pourra plus accéder à la plateforme.',
         '<i class="fas fa-lock" style="color: #ef4444;"></i>',
         () => {
-            fetch('/application de prépas/application/config/bloquer.php', {
+            fetch('config/bloquer.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
@@ -1406,7 +1363,7 @@ function debloquerEleve(idEleve) {
         'Êtes-vous sûr de vouloir débloquer cet élève ? Il pourra à nouveau accéder à la plateforme.',
         '<i class="fas fa-unlock" style="color: #10b981;"></i>',
         () => {
-            fetch('/application de prépas/application/config/bloquer.php', {
+            fetch('config/bloquer.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',

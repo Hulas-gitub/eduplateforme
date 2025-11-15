@@ -86,13 +86,13 @@
                         <button type="submit" class="btn btn-primary w-100 mb-3" id="submitBtn" disabled>Réinitialiser le mot de passe</button>
                         
                         <div class="text-center">
-                            <a href="../index.php"text-primary-custom" >Retour à la connexion</a>
+                            <a href="/"text-primary-custom" >Retour à la connexion</a>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-    <script src="assets/javascript/nouveau mot de passe.js"></script>
+    <script src="assets/javascript/reset-password.js"></script>
 </body>
 </html>

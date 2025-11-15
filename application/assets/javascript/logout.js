@@ -134,11 +134,52 @@ function showLogoutNotification(message, isSuccess) {
     return popup;
 }
 
+// Fonction pour détecter le chemin du fichier logout.php
+function getLogoutPath() {
+    // STRUCTURE: Toutes les pages sont à la racine avec config/ à côté
+    // Exemple: cours-eleve.php, config/logout.php
+    
+    const currentPath = window.location.pathname;
+    console.log('🔍 Chemin actuel:', currentPath);
+    
+    // Extraire le chemin de base (dossier contenant l'application)
+    const pathParts = currentPath.split('/');
+    pathParts.pop(); // Enlever le fichier .php
+    const basePath = pathParts.join('/');
+    
+    const logoutPath = basePath + '/config/logout.php';
+    console.log('✅ Chemin logout:', logoutPath);
+    
+    return logoutPath;
+}
+
+// Fonction pour détecter le chemin vers index.php
+function getIndexPath() {
+    // STRUCTURE: index.php est au même niveau que les autres pages
+    // Exemple: cours-eleve.php → index.php (même dossier)
+    
+    const currentPath = window.location.pathname;
+    console.log('🔍 Chemin actuel complet:', currentPath);
+    
+    // Extraire le chemin de base (dossier contenant l'application)
+    const pathParts = currentPath.split('/');
+    pathParts.pop(); // Enlever le fichier .php actuel
+    const basePath = pathParts.join('/');
+    
+    const indexPath = basePath + '/index.php';
+    console.log('✅ Redirection vers:', indexPath);
+    
+    return indexPath;
+}
+
 // Vérifier que le bouton existe avant d'ajouter l'événement
 if (logoutBtn) {
+    console.log('✅ Bouton de déconnexion trouvé');
+    
     // Ouvrir le popup de confirmation
     logoutBtn.addEventListener('click', function(e) {
         e.preventDefault();
+        console.log('🔘 Clic sur le bouton de déconnexion');
         
         let logoutPopup = document.getElementById('logoutPopup');
         if (!logoutPopup) {
@@ -146,6 +187,7 @@ if (logoutBtn) {
             
             // Gérer l'annulation
             document.getElementById('cancelLogout').addEventListener('click', () => {
+                console.log('❌ Déconnexion annulée');
                 logoutPopup.style.display = 'none';
             });
             
@@ -155,6 +197,8 @@ if (logoutBtn) {
                 const btnText = document.getElementById('logoutBtnText');
                 const originalText = btnText.textContent;
                 
+                console.log('⏳ Début de la déconnexion...');
+                
                 // Désactiver le bouton et afficher le loader
                 confirmBtn.disabled = true;
                 confirmBtn.style.opacity = '0.7';
@@ -162,13 +206,19 @@ if (logoutBtn) {
                 btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Déconnexion...';
                 
                 try {
+                    // Obtenir le bon chemin pour logout.php
+                    const logoutPath = getLogoutPath();
+                    console.log('📡 Envoi de la requête vers:', logoutPath);
+                    
                     // Envoyer la requête de déconnexion au serveur
-                    const response = await fetch('./config/logout.php', {
+                    const response = await fetch(logoutPath, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/x-www-form-urlencoded'
                         }
                     });
+                    
+                    console.log('📥 Réponse reçue - Status:', response.status);
                     
                     // Vérifier si la réponse est ok
                     if (!response.ok) {
@@ -177,22 +227,34 @@ if (logoutBtn) {
                     
                     // Récupérer la réponse JSON
                     const data = await response.json();
+                    console.log('📦 Données reçues:', data);
                     
                     // Fermer le popup de confirmation
                     logoutPopup.style.display = 'none';
                     
                     if (data.success) {
+                        console.log('✅ Déconnexion réussie');
+                        
                         // Nettoyer le localStorage
                         localStorage.clear();
+                        sessionStorage.clear();
+                        console.log('🗑️ LocalStorage et SessionStorage nettoyés');
                         
                         // Afficher le popup de succès
                         showLogoutNotification(data.message, true);
                         
+                        // Obtenir le bon chemin de redirection
+                        const indexPath = getIndexPath();
+                        console.log('🔄 Redirection vers:', indexPath);
+                        
                         // Rediriger après 2 secondes
                         setTimeout(() => {
-                            window.location.href = '/Application de prépas/index.php';
+                            console.log('➡️ Redirection en cours...');
+                            window.location.href = indexPath;
                         }, 2000);
                     } else {
+                        console.error('❌ Échec de la déconnexion:', data.message);
+                        
                         // Afficher le message d'erreur
                         showLogoutNotification(data.message, false);
                         
@@ -212,7 +274,7 @@ if (logoutBtn) {
                     }
                     
                 } catch (error) {
-                    console.error('Erreur lors de la déconnexion:', error);
+                    console.error('💥 Erreur lors de la déconnexion:', error);
                     
                     // Fermer le popup de confirmation
                     logoutPopup.style.display = 'none';
@@ -239,6 +301,7 @@ if (logoutBtn) {
             // Fermer avec l'overlay
             logoutPopup.addEventListener('click', function(e) {
                 if (e.target === logoutPopup) {
+                    console.log('❌ Popup fermé (clic sur overlay)');
                     logoutPopup.style.display = 'none';
                 }
             });
@@ -246,12 +309,17 @@ if (logoutBtn) {
         
         logoutPopup.style.display = 'flex';
     });
+} else {
+    console.warn('⚠️ Bouton de déconnexion introuvable (ID: logoutBtn)');
 }
 
 // Fermer avec Échap
 document.addEventListener('keydown', function(e) {
     const logoutPopup = document.getElementById('logoutPopup');
     if (e.key === 'Escape' && logoutPopup && logoutPopup.style.display === 'flex') {
+        console.log('❌ Popup fermé (touche Échap)');
         logoutPopup.style.display = 'none';
     }
 });
+
+console.log('✅ Script logout.js chargé avec succès');

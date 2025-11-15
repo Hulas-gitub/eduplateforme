@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', function() {
         prepaSubmit.disabled = true;
         prepaSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Inscription en cours...';
         
-        fetch('/application/config/inscription.php', {
+        fetch('config/inscription.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

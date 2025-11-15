@@ -4,7 +4,7 @@ require_once './config/database.php';
 // Vérifier si l'utilisateur est connecté
 function checkUserLogin() {
     if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
-        header('Location: /Application de prépas/index.php');
+        header('Location: /');
         exit;
     }
     
@@ -14,7 +14,7 @@ function checkUserLogin() {
         if ($elapsed_time > $session_timeout) {
             session_unset();
             session_destroy();
-            header('Location: /Application de prépas/index.php?error=session_expired');
+            header('Location: /?error=session_expired');
             exit;
         }
     }
@@ -106,7 +106,7 @@ $user = getUserInfo();
 if (!$user) {
     session_unset();
     session_destroy();
-    header('Location: /Application de prépas/index.php?error=user_not_found');
+    header('Location: /?error=user_not_found');
     exit;
 }
 
@@ -366,6 +366,7 @@ $user = getUserInfo();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/profile.css">
+        <link rel="icon" type="image/png" href="assets/images/logo.png ">
     <style>
         /* Styles pour le popup de notification */
         .notification-popup {
@@ -1166,7 +1167,7 @@ $user = getUserInfo();
                     // Si logout requis, rediriger vers la page de connexion après 2 secondes
                     if (data.logout) {
                         setTimeout(() => {
-                            window.location.href = '/Application de prépas/index.php';
+                            window.location.href = 'index.php';
                         }, 2000);
                     } else {
                         // Sinon, rafraîchir la page

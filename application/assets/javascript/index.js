@@ -124,7 +124,7 @@
                 formData.append('password', password);
                 
                 // Envoyer les données au serveur via AJAX - CHEMIN CORRIGÉ
-              fetch('./application/config/login.php', {
+              fetch('/config/login.php', {
                  method: 'POST',
                  body: formData
                  })

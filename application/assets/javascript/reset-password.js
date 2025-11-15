@@ -1,5 +1,32 @@
 // Fichier : assets/javascript/nouveaumotdepasse.js
 
+// ==========================================
+// 🎯 DÉTECTION AUTOMATIQUE DU CHEMIN DE BASE
+// ==========================================
+function getBasePath() {
+    // Si APP_BASE_PATH est défini par PHP
+    if (typeof APP_BASE_PATH !== 'undefined') {
+        console.log('✅ APP_BASE_PATH défini:', APP_BASE_PATH);
+        return APP_BASE_PATH;
+    }
+    
+    // Sinon, détecter automatiquement
+    const currentPath = window.location.pathname;
+    console.log('🔍 Chemin actuel:', currentPath);
+    
+    const pathParts = currentPath.split('/');
+    if (pathParts[pathParts.length - 1].includes('.php')) {
+        pathParts.pop(); // Enlever le fichier .php
+    }
+    
+    const basePath = pathParts.join('/');
+    console.log('✅ Chemin de base détecté:', basePath);
+    return basePath;
+}
+
+const BASE_PATH = getBasePath();
+console.log('📁 BASE_PATH:', BASE_PATH);
+
 // --- 1. FONCTIONS UTILES ---
 
 /**
@@ -77,9 +104,12 @@ function showNotificationPopup(message, isSuccess, titleText = 'Succès') {
         btn.style.cursor = 'not-allowed';
         btn.style.opacity = '0.7';
         
-        // Redirection automatique après 2 secondes
+        // ✅ CORRECTION : Utiliser BASE_PATH pour la redirection
+        const redirectUrl = BASE_PATH + '/index.php';
+        console.log('🔄 Redirection vers:', redirectUrl);
+        
         setTimeout(() => {
-            window.location.href = '/application de prépas/index.php';
+            window.location.href = redirectUrl;
         }, 2000);
     } else {
         icon.className = 'fas fa-times-circle';
@@ -167,7 +197,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // Toggle visibilité mot de passe (conservée)
+    // Toggle visibilité mot de passe
     toggleNewPassword.addEventListener('click', function() {
         const type = newPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
         newPasswordInput.setAttribute('type', type);
@@ -182,7 +212,7 @@ document.addEventListener('DOMContentLoaded', function() {
         this.classList.toggle('fa-eye-slash');
     });
     
-    // Fonction pour mettre à jour un critère (conservée)
+    // Fonction pour mettre à jour un critère
     function updateCriteria(element, isValid) {
         const icon = element.querySelector('i');
         if (isValid) {
@@ -198,7 +228,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Fonction pour évaluer la force du mot de passe (conservée)
+    // Fonction pour évaluer la force du mot de passe
     function evaluatePassword(password) {
         const hasLength = password.length >= 8;
         const hasUppercase = /[A-Z]/.test(password);
@@ -236,7 +266,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return hasLength && hasUppercase && hasLowercase && hasNumber;
     }
     
-    // Fonction pour vérifier la correspondance des mots de passe (conservée)
+    // Fonction pour vérifier la correspondance des mots de passe
     function checkPasswordMatch() {
         const newPassword = newPasswordInput.value;
         const confirmPassword = confirmPasswordInput.value;
@@ -258,7 +288,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Fonction pour valider le formulaire (conservée)
+    // Fonction pour valider le formulaire
     function validateForm() {
         const isPasswordValid = evaluatePassword(newPasswordInput.value);
         const doPasswordsMatch = checkPasswordMatch();
@@ -266,7 +296,7 @@ document.addEventListener('DOMContentLoaded', function() {
         submitBtn.disabled = !(isPasswordValid && doPasswordsMatch);
     }
     
-    // Écouteurs d'événements pour la validation en temps réel (conservés)
+    // Écouteurs d'événements pour la validation en temps réel
     newPasswordInput.addEventListener('input', validateForm);
     confirmPasswordInput.addEventListener('input', validateForm);
     
@@ -289,28 +319,37 @@ document.addEventListener('DOMContentLoaded', function() {
             formData.append('user_type', userType);
             formData.append('newPassword', newPasswordInput.value);
 
-            // **CHEMIN DE REQUÊTE CRUCIAL :** // Si la page actuelle est /application/nouveaumotdepasse.php
-            // Et le script est dans /application/config/reset-password.php
-            const response = await fetch('/application de prépas/application/config/reset-password.php', {
+            // ✅ CORRECTION : Utiliser BASE_PATH pour le fetch
+            const apiUrl = BASE_PATH + '/config/reset-password.php';
+            console.log('📡 Envoi vers:', apiUrl);
+            console.log('📦 Données:', {
+                user_id: userId,
+                user_type: userType,
+                newPassword: '********'
+            });
+
+            const response = await fetch(apiUrl, {
                 method: 'POST',
                 body: formData
             });
 
+            console.log('📥 Réponse - Status:', response.status);
+
             // Gérer les erreurs de réponse HTTP (ex: 404 Not Found)
             if (!response.ok) {
-                // Tenter de lire le corps de l'erreur pour un meilleur diagnostic
                 const errorText = await response.text();
-                console.error('Erreur HTTP non-OK. Réponse:', errorText);
-                throw new Error(`Erreur HTTP: ${response.status}. Vérifiez le chemin du script PHP (/application de prépas/application/config/reset-password.php).`);
+                console.error('❌ Erreur HTTP. Réponse:', errorText);
+                throw new Error(`Erreur HTTP: ${response.status}. Vérifiez le chemin du script PHP.`);
             }
 
             const data = await response.json();
+            console.log('✅ Réponse JSON:', data);
 
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
 
             if (data.success) {
-                // **SUCCESS:** Affichage du popup et redirection automatique
+                // SUCCESS: Affichage du popup et redirection automatique
                 showNotificationPopup(data.message, true, 'Mot de passe mis à jour !');
                 resetPasswordForm.reset(); 
                 validateForm(); 
@@ -320,20 +359,25 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
         } catch (error) {
-            console.error('Erreur lors de la réinitialisation (Catch):', error);
+            console.error('💥 Erreur lors de la réinitialisation:', error);
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
             showNotificationPopup('Erreur: Impossible de communiquer avec le serveur. Vérifiez la console pour plus de détails.', false);
         }
     });
 
-    // Événement de retour à la connexion (conservé)
+    // Événement de retour à la connexion
     const backToLoginLink = document.getElementById('backToLogin');
     if (backToLoginLink) {
-         // Assurez-vous que l'attribut href est bien "../index.php" si vous le laissez dans le HTML.
+        backToLoginLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            const loginUrl = BASE_PATH + '/index.php';
+            console.log('🔙 Retour vers:', loginUrl);
+            window.location.href = loginUrl;
+        });
     }
 
-    // Animation au chargement (conservée)
+    // Animation au chargement
     const loginCard = document.querySelector('.login-card');
     if (loginCard) {
         loginCard.style.opacity = '0';
@@ -344,4 +388,6 @@ document.addEventListener('DOMContentLoaded', function() {
             loginCard.style.transform = 'translateY(0)';
         }, 100);
     }
+    
+    console.log('✅ Script nouveaumotdepasse.js initialisé');
 });
